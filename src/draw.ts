@@ -1,9 +1,9 @@
-import { createCanvas } from '@napi-rs/canvas'
+import { createCanvas, Path2D } from '@napi-rs/canvas'
 import type { Canvas, Image, SKRSContext2D } from '@napi-rs/canvas'
-import { loadResources } from './draw-resources.js'
+import { loadResources, type Geometry } from './draw-resources.js'
 import { sample } from './time.js'
 import { createTypesetter } from './typography.js'
-import type { Bounds, Layer, Picture, Project, Shape } from './types.js'
+import type { Bounds, Fill, Layer, Path, Picture, Project, Shadow, Shape } from './types.js'
 
 type Box = Pick<Bounds, 'x' | 'y' | 'width' | 'height'>
 type Source = Canvas | Image
@@ -28,8 +28,48 @@ function intersection(a: Box, b: Box): Box {
   }
 }
 
+function paintStyle(ctx: SKRSContext2D, fill: Fill, w: number, h: number) {
+  if (typeof fill === 'string') return fill
+  const angle = (fill.angle ?? 0) * Math.PI / 180
+  const dx = Math.cos(angle)
+  const dy = Math.sin(angle)
+  // Project the box onto the gradient axis so both end colors meet a corner.
+  const r = (Math.abs(dx) * w + Math.abs(dy) * h) / 2
+  const gradient = ctx.createLinearGradient(w / 2 - r * dx, h / 2 - r * dy, w / 2 + r * dx, h / 2 + r * dy)
+  for (const [at, color] of fill.stops) gradient.addColorStop(at, color)
+  return gradient
+}
+
+function setShadow(ctx: SKRSContext2D, shadow: Shadow) {
+  ctx.shadowColor = shadow.color
+  ctx.shadowOffsetX = shadow.x ?? 0
+  ctx.shadowOffsetY = shadow.y ?? 0
+  ctx.shadowBlur = shadow.blur ?? 0
+}
+
+function vector(ctx: SKRSContext2D, layer: Path, source: Geometry, w: number, h: number, time: number) {
+  let path = source.path
+  if (w !== source.width || h !== source.height) {
+    path = new Path2D()
+    path.addPath(source.path, { a: w / source.width, d: h / source.height })
+  }
+  if (layer.fill || !layer.stroke) {
+    ctx.fillStyle = paintStyle(ctx, layer.fill ?? '#000', w, h)
+    ctx.fill(path, layer.fillRule ?? 'nonzero')
+  }
+  const progress = sample(layer.strokeProgress, time, 1)
+  const width = sample(layer.strokeWidth, time, 1)
+  if (!layer.stroke || progress <= 0 || width <= 0) return
+  ctx.lineWidth = width
+  ctx.lineCap = layer.lineCap ?? 'butt'
+  ctx.lineJoin = layer.lineJoin ?? 'miter'
+  ctx.strokeStyle = layer.stroke
+  // PathKit's trim mutates its receiver. Never trim the cached geometry.
+  ctx.stroke(progress < 1 ? new Path2D(path).trim(0, progress) : path)
+}
+
 function shape(ctx: SKRSContext2D, layer: Shape, w: number, h: number, time: number) {
-  ctx.fillStyle = layer.fill
+  ctx.fillStyle = paintStyle(ctx, layer.fill, w, h)
   const radius = Math.max(0, Math.min(w / 2, h / 2, sample(layer.radius, time)))
   if (layer.type === 'rect' && !radius && !layer.stroke) {
     ctx.fillRect(0, 0, w, h)
@@ -87,7 +127,7 @@ function contrast(ctx: SKRSContext2D, swatch: SKRSContext2D, box: Box, color: st
 /** Load local resources once. Each draw reuses the same canvas, so copy pixels
  * before drawing another frame if you need to retain them. */
 export async function prepare(project: Project, baseDir: string) {
-  const { issues, fonts, images, swatch } = await loadResources(project, baseDir)
+  const { issues, fonts, images, paths, swatch } = await loadResources(project, baseDir)
   function surface() {
     const ctx = createCanvas(project.width, project.height).getContext('2d')
     ctx.lang = 'en'
@@ -114,6 +154,9 @@ export async function prepare(project: Project, baseDir: string) {
       clip: Box, depth = 0, inheritedOpacity = 1) {
       const t = parentTime - (layer.start ?? 0)
       if (t < 0 || t >= (layer.duration ?? Infinity)) return
+      // addColorStop throws for invalid CSS. Inspection still needs to return
+      // the precise stop location collected during resource loading.
+      if (inspect && issues.some(issue => issue.id === layer.id && issue.code === 'invalid-color')) return
       const alpha = Math.min(1, sample(layer.opacity, t, 1))
       const scale = sample(layer.scale, t, 1)
       if (alpha <= 0 || scale === 0) return
@@ -125,11 +168,13 @@ export async function prepare(project: Project, baseDir: string) {
       ctx.save()
       try {
         const layout = layer.type === 'text' ? typeset(ctx, layer, fontSize, width) : undefined
-        const w = width ?? layout?.width ?? parentWidth
-        const h = sample(layer.height, t, layout?.height ?? parentHeight)
+        const geometry = layer.type === 'path' ? paths.get(layer.d) : undefined
+        if (layer.type === 'path' && !geometry) return
+        const w = width ?? geometry?.width ?? layout?.width ?? parentWidth
+        const h = sample(layer.height, t, geometry?.height ?? layout?.height ?? parentHeight)
         if (w <= 0 || h <= 0) return
         const angle = sample(layer.rotation, t)
-        ctx.translate(sample(layer.x, t), sample(layer.y, t))
+        ctx.translate(sample(layer.x, t, geometry?.x), sample(layer.y, t, geometry?.y))
         if (angle || scale !== 1) {
           ctx.translate(w / 2, h / 2)
           ctx.rotate(angle * Math.PI / 180)
@@ -178,7 +223,7 @@ export async function prepare(project: Project, baseDir: string) {
               ctx.rect(0, 0, w, h)
               ctx.clip()
             }
-            if (alpha === 1) {
+            if (alpha === 1 && !layer.shadow) {
               for (const child of layer.children) paint(child, t, w, h, clip, depth, opacity)
             } else {
               // Fade the complete group once. Fading each child individually
@@ -189,12 +234,18 @@ export async function prepare(project: Project, baseDir: string) {
               buffer.setTransform(ctx.getTransform())
               for (const child of layer.children) paint(child, t, w, h, clip, depth + 1, opacity)
               ctx.resetTransform()
+              if (layer.shadow) setShadow(ctx, layer.shadow)
               ctx.drawImage(buffer.canvas, 0, 0)
             }
             break
           case 'rect':
           case 'ellipse':
+            if (layer.shadow) setShadow(ctx, layer.shadow)
             shape(ctx, layer, w, h, t)
+            break
+          case 'path':
+            if (layer.shadow) setShadow(ctx, layer.shadow)
+            vector(ctx, layer, geometry!, w, h, t)
             break
           case 'text': {
             const { lines, lineHeight } = layout!

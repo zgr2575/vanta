@@ -1,0 +1,54 @@
+{
+  "$schema": "../src/project.schema.json",
+  "width": 960,
+  "height": 540,
+  "fps": 30,
+  "duration": 120,
+  "layers": [
+    {
+      "id": "sky", "type": "rect",
+      "fill": { "type": "linear", "angle": 102, "stops": [[0, "#142651"], [0.48, "#684d8b"], [0.84, "#ee8775"], [1, "#ffc283"]] }
+    },
+    {
+      "id": "sun", "type": "ellipse", "x": 583, "width": 238, "height": 238,
+      "y": { "keyframes": [[0, 192], [119, 86]], "ease": "inOut" },
+      "fill": { "type": "linear", "angle": 90, "stops": [[0, "#fff2b9"], [1, "#ff7157"]] },
+      "shadow": { "color": "#ffb9728c", "blur": 68 }
+    },
+    {
+      "id": "title", "type": "text", "text": "Coast Range", "x": 54, "y": 50,
+      "fontSize": 60, "fontWeight": 700, "color": "#ffefc7"
+    },
+    {
+      "id": "trail", "type": "text", "text": "NORTH RIDGE     /     18.4 KM", "x": 57, "y": 131,
+      "fontSize": 17, "fontWeight": 700, "color": "#fff4df"
+    },
+    {
+      "id": "far", "type": "path", "d": "M0 300 L196 247 L245 265 L335 199 L420 255 L516 206 L612 246 L744 184 L815 225 L960 164 V540 H0Z",
+      "fill": { "type": "linear", "angle": 90, "stops": [[0, "#795287"], [1, "#e48985"]] }
+    },
+    {
+      "id": "ridge", "type": "path", "d": "M0 234 C120 205 220 304 350 293 S548 258 622 308 L791 264 L960 302 V540 H0Z",
+      "fill": { "type": "linear", "angle": 110, "stops": [[0, "#294774"], [1, "#67416d"]] }
+    },
+    {
+      "id": "near", "type": "path", "d": "M0 363 C180 313 265 410 460 362 S667 331 791 307 Q888 275 960 241 V540 H0Z",
+      "fill": { "type": "linear", "angle": 90, "stops": [[0, "#17355a"], [1, "#091831"]] }
+    },
+    {
+      "id": "route", "type": "path", "d": "M-5 481 C96 468 128 385 248 410 S437 492 523 431 S632 386 690 392 S750 326 832 350",
+      "stroke": "#ffd07e", "strokeWidth": 5, "lineCap": "round",
+      "strokeProgress": { "keyframes": [[4, 0], [96, 1]], "ease": "inOut" },
+      "shadow": { "color": "#ffad6699", "blur": 14 }
+    },
+    {
+      "id": "arrival", "type": "group", "start": 91, "x": 815, "y": 333, "width": 34, "height": 34,
+      "scale": { "keyframes": [[0, 0], [12, 1.2], [20, 1]], "ease": "out" },
+      "shadow": { "color": "#ffb06a99", "blur": 22 },
+      "children": [
+        { "id": "ring", "type": "ellipse", "fill": "#17355a", "stroke": "#ffd07e", "strokeWidth": 4 },
+        { "id": "pin", "type": "ellipse", "x": 9, "y": 9, "width": 16, "height": 16, "fill": "#ffd07e" }
+      ]
+    }
+  ]
+}

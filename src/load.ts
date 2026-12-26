@@ -1,17 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { extname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { Ajv } from 'ajv'
+import type { ValidateFunction } from 'ajv'
 import { findNodeAtLocation, parseTree, printParseErrorCode, type ParseError } from 'jsonc-parser'
-import schema from './project.schema.json' with { type: 'json' }
 import type { Layer, Project } from './types.js'
 
-const validate = new Ajv({ strictRequired: false, ownProperties: true }).compile<Project>(schema)
+const validate: ValidateFunction<Project> = createRequire(import.meta.url)('./validate.cjs')
 const common = ['id', 'type', 'start', 'duration', 'x', 'y', 'width', 'height', 'scale', 'rotation', 'opacity']
-const shape = ['fill', 'radius', 'stroke', 'strokeWidth']
+const shape = ['fill', 'radius', 'stroke', 'strokeWidth', 'shadow']
 const fields = {
-  group: ['children', 'clip'],
+  group: ['children', 'clip', 'shadow'],
+  path: ['d', 'fill', 'fillRule', 'stroke', 'strokeWidth', 'strokeProgress', 'lineCap', 'lineJoin', 'shadow'],
   text: ['text', 'fontFamily', 'fontSize', 'fontWeight', 'color', 'align', 'lineHeight', 'wrap'],
   image: ['src', 'fit'],
   video: ['src', 'fit', 'trim', 'volume'],
@@ -96,10 +95,8 @@ export async function loadProject(file: string): Promise<Project> {
       throw new ProjectError(first ? printParseErrorCode(first.error) : 'Invalid JSON', '', line, column)
     }
   } else if (/^\.(?:[cm]?[jt]s|[jt]sx)$/.test(ext)) {
-    const { tsImport } = await import('tsx/esm/api')
-    // tsImport isolates ESM imports. Node keeps CommonJS entry points separately.
-    delete createRequire(import.meta.url).cache[name]
-    const mod = await tsImport(pathToFileURL(name).href, import.meta.url)
+    const { importScene } = await import('./import-scene.js')
+    const mod = await importScene(name)
     data = mod.default?.default ?? mod.default
   } else throw new Error('Expected a JSON, TypeScript, JSX or JavaScript project')
 

@@ -10,11 +10,11 @@
     ".": "./dist/src/index.js",
     "./jsx-runtime": "./dist/src/jsx-runtime.js",
     "./jsx-dev-runtime": "./dist/src/jsx-runtime.js",
-    "./schema": "./dist/src/project.schema.json"
+    "./schema": "./src/project.schema.json"
   },
-  "files": ["dist/src", "src/project.schema.json", "examples", "docs", "skills", "assets"],
+  "files": ["dist/src", "src/project.schema.json", "examples", "docs", "skills"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-schema.mjs",
     "prepare": "npm run build",
     "test": "npm run build && node --test dist/test/*.test.js",
     "vanta": "node dist/src/cli.js"
@@ -22,12 +22,12 @@
   "engines": { "node": ">=22.18" },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
-    "ajv": "^8.20.0",
     "jsonc-parser": "^3.3.1",
-    "tsx": "^4.23.16"
+    "oxc-transform": "0.140.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
     "typescript": "~5.9.3"
   }
 }

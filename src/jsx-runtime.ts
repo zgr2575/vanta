@@ -1,4 +1,4 @@
-import type { Group, Label, Layer, Picture, Project, Shape } from './types.js'
+import type { Group, Label, Layer, Path, Picture, Project, Shape } from './types.js'
 
 type Child = JSX.Element | false | null | undefined | Child[]
 type Props<T> = Omit<T, 'type'>
@@ -12,6 +12,7 @@ export namespace JSX {
     group: Omit<Props<Group>, 'children'> & { children: Child }
     rect: Props<Shape>
     ellipse: Props<Shape>
+    path: Props<Path>
     text: Omit<Props<Label>, 'text'> & { children: string | number | (string | number)[] }
     image: Props<Picture>
     video: Props<Picture>

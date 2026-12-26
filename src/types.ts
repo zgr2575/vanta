@@ -18,17 +18,46 @@ interface Base {
   scale?: Scalar
 }
 
+export interface LinearGradient {
+  type: 'linear'
+  /** Clockwise degrees. Zero runs left to right. */
+  angle?: number
+  stops: [offset: number, color: string][]
+}
+export type Fill = string | LinearGradient
+export interface Shadow {
+  color: string
+  x?: number
+  y?: number
+  blur?: number
+}
 export interface Group extends Base {
   type: 'group'
   children: Layer[]
   clip?: boolean
+  shadow?: Shadow
 }
 export interface Shape extends Base {
   type: 'rect' | 'ellipse'
-  fill: string
+  fill: Fill
   radius?: Scalar
   stroke?: string
   strokeWidth?: Scalar
+  shadow?: Shadow
+}
+export interface Path extends Base {
+  type: 'path'
+  /** SVG path data, without a surrounding <svg> element. */
+  d: string
+  fill?: Fill
+  fillRule?: 'nonzero' | 'evenodd'
+  stroke?: string
+  strokeWidth?: Scalar
+  /** Fraction of the stroke to draw, from 0 to 1. */
+  strokeProgress?: Scalar
+  lineCap?: 'butt' | 'round' | 'square'
+  lineJoin?: 'miter' | 'round' | 'bevel'
+  shadow?: Shadow
 }
 export interface Label extends Base {
   type: 'text'
@@ -49,7 +78,7 @@ export interface Picture extends Base {
   trim?: number
   volume?: number
 }
-export type Layer = Group | Shape | Label | Picture
+export type Layer = Group | Shape | Path | Label | Picture
 export interface Track {
   src: string
   start?: number

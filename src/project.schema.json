@@ -37,7 +37,7 @@
     }
   },
   "definitions": {
-    "string": { "type": "string", "minLength": 1 },
+    "string": { "type": "string", "pattern": "\\S" },
     "frame": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
     "duration": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
     "scalar": {
@@ -58,6 +58,34 @@
         }
       ]
     },
+    "fill": {
+      "anyOf": [
+        { "$ref": "#/definitions/string" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "stops"],
+          "properties": {
+            "type": { "const": "linear" },
+            "angle": { "type": "number" },
+            "stops": {
+              "type": "array", "minItems": 2,
+              "items": {
+                "type": "array", "minItems": 2, "maxItems": 2,
+                "items": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/definitions/string" }]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "shadow": {
+      "type": "object", "additionalProperties": false, "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/definitions/string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "blur": { "type": "number", "minimum": 0 }
+      }
+    },
     "layers": { "type": "array", "items": { "$ref": "#/definitions/layer" } },
     "layer": {
       "type": "object",
@@ -65,7 +93,7 @@
       "required": ["id", "type"],
       "properties": {
         "id": { "$ref": "#/definitions/string" },
-        "type": { "enum": ["group", "rect", "ellipse", "text", "image", "video"] },
+        "type": { "enum": ["group", "rect", "ellipse", "path", "text", "image", "video"] },
         "start": { "$ref": "#/definitions/frame" },
         "duration": { "$ref": "#/definitions/duration" },
         "x": { "$ref": "#/definitions/scalar" },
@@ -77,7 +105,13 @@
         "scale": { "$ref": "#/definitions/scalar" },
         "children": { "$ref": "#/definitions/layers" },
         "clip": { "type": "boolean" },
-        "fill": { "$ref": "#/definitions/string" },
+        "d": { "$ref": "#/definitions/string" },
+        "fill": { "$ref": "#/definitions/fill" },
+        "fillRule": { "enum": ["nonzero", "evenodd"] },
+        "strokeProgress": { "$ref": "#/definitions/scalar" },
+        "lineCap": { "enum": ["butt", "round", "square"] },
+        "lineJoin": { "enum": ["miter", "round", "bevel"] },
+        "shadow": { "$ref": "#/definitions/shadow" },
         "radius": { "$ref": "#/definitions/scalar" },
         "stroke": { "$ref": "#/definitions/string" },
         "strokeWidth": { "$ref": "#/definitions/scalar" },
@@ -96,6 +130,7 @@
       },
       "allOf": [
         { "if": { "properties": { "type": { "const": "group" } } }, "then": { "required": ["children"] } },
+        { "if": { "properties": { "type": { "const": "path" } } }, "then": { "required": ["d"] } },
         { "if": { "properties": { "type": { "const": "text" } } }, "then": { "required": ["text"] } },
         { "if": { "properties": { "type": { "enum": ["rect", "ellipse"] } } }, "then": { "required": ["fill"] } },
         { "if": { "properties": { "type": { "enum": ["image", "video"] } } }, "then": { "required": ["src"] } }
