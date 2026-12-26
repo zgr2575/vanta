@@ -193,8 +193,9 @@ density change. If they look like one template with new contents, recompose.
 - Never stretch a photograph, logo or screenshot. Set both dimensions and use
   `cover` or `contain`. Give the source at least layer size times the closest
   camera scale in pixels, or stop farther away.
-- Rebuild the area that changes from real layers. A screenshot can carry the
-  quiet surroundings if color, type and scale match at the boundary.
+- Use [editable interface states](interface.md) for the area that changes.
+  A screenshot can carry the quiet surroundings if color, type and scale
+  match at the boundary.
 - Make a real capture feel directed. Crop to the area that matters, isolate its
   moving parts as aligned layers and quiet the rest. Keep one recognizable
   wide view so the viewer knows the close detail is the real product.
@@ -294,9 +295,10 @@ edges and color meet the canvas cleanly. Use native 3D only if the installed
 version documents it. Without a good model or clip, a strong flat shot wins.
 See [Build in depth](recipes.md#build-in-depth).
 
-**Build only what the renderer supports.** Clips are rectangular and native
-meshes have no image textures. For a screenshot turned in perspective, a
-curved mask or motion blur, pre-render a clip and composite it. Check edges,
+**Build only what the renderer supports.** Groups can clip to a box, rounded
+corners or a two-dimensional SVG path. Native meshes have no image textures.
+For a screenshot turned in perspective or for motion blur, pre-render a
+clip and composite it. Check edges,
 sharpness and color at the largest frame.
 
 **Give the cursor intent.** Enter late, travel once with `travel`, slow into

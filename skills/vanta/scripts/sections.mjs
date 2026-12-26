@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, extname, join, resolve } from 'node:path'
+import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { findCli, loadJson, reviewApi, writeOutput } from './review.mjs'
 
@@ -55,6 +55,14 @@ function validate(board) {
     }
     if (!board.sections.some(section => section.id === c.proof)) throw new Error('campaign.proof must name a section')
     if (text(c.capture) === text(c.reconstruction)) throw new Error('Include either a campaign.capture file or a reason for a reconstruction')
+    if (c.rebuild !== undefined) {
+      if (!text(c.reconstruction) || c.capture !== undefined) throw new Error('campaign.rebuild requires campaign.reconstruction without campaign.capture')
+      const { reference, layers } = c.rebuild ?? {}
+      if (!text(reference) || isAbsolute(reference)) throw new Error('campaign.rebuild.reference must be a board-relative file')
+      if (!Array.isArray(layers) || !layers.length || !layers.every(text) || new Set(layers).size !== layers.length) {
+        throw new Error('campaign.rebuild.layers must list unique editable layer ids')
+      }
+    }
   }
 }
 
@@ -96,6 +104,22 @@ function samples({ start, end, representativeFrame }, previous) {
   return { frames, strips }
 }
 
+// Inspection accounts for parent timing, opacity, transforms and clipping.
+// An intentional crop can excuse a warning, but cannot stand in for proof.
+function checkRebuild({ layers, issues, frame, width, height }, ids) {
+  const byId = new Map(layers.map(layer => [layer.id, layer]))
+  const clipped = new Set(issues.filter(issue => issue.code === 'offscreen').map(issue => issue.id))
+  for (const id of ids) {
+    const layer = byId.get(id)
+    if (!layer || !['rect', 'ellipse', 'path', 'mesh', 'text'].includes(layer.type) ||
+        (layer.type === 'text' && !text(layer.text)) || clipped.has(id) ||
+        !(layer.opacity > 0 && layer.width > 0 && layer.height > 0 && layer.x < width && layer.y < height &&
+          layer.x + layer.width > 0 && layer.y + layer.height > 0)) {
+      throw new Error(`Expected a visible editable layer "${id}" at proof frame ${frame}`)
+    }
+  }
+}
+
 async function draw(cli, api, scene, out, report) {
   const project = api && await loadJson(api, scene)
   const base = dirname(scene)
@@ -118,6 +142,11 @@ async function draw(cli, api, scene, out, report) {
     const bytes = readFileSync(path)
     if (bytes.length < 32 || bytes.readUInt32BE() !== 0x89504e47) throw new Error(`Invalid PNG: ${file}`)
     report.images.push({ file, sha256: createHash('sha256').update(bytes).digest('hex') })
+  }
+  if (report.proof?.rebuild) {
+    const { at, rebuild } = report.proof
+    const view = api ? await api.inspect(project, base, at) : run('inspect', at)
+    checkRebuild(view, rebuild.layers)
   }
   for (const frame of report.frames) {
     const crops = report.section.intendedCrops ?? []
@@ -162,7 +191,10 @@ async function main() {
   const campaign = board.campaign
   const reviewHook = !!(board.hook || campaign)
   const capture = campaign?.capture && resolve(dirname(file), campaign.capture)
-  const boardHash = capture ? hash(file) + ':' + hash(capture) : hash(file)
+  const reference = campaign?.rebuild && resolve(dirname(file), campaign.rebuild.reference)
+  const evidence = reference || capture
+  const digest = evidence && hash(evidence)
+  const boardHash = evidence ? hash(file) + ':' + digest : hash(file)
   const state = existsSync(progress) ? read(progress) : { boardHash, accepted: [] }
   if (state.boardHash !== boardHash) throw new Error('Storyboard changed. Archive the progress file and review the revised board from the start.')
   if (!Array.isArray(state.accepted) || state.accepted.some((entry, i) =>
@@ -226,6 +258,7 @@ async function main() {
   if (campaign?.proof === section.id) {
     const at = section.representativeFrame ?? Math.floor((section.start + section.end) / 2)
     proof = { at, source: campaign.source, action: campaign.action, reconstruction: campaign.reconstruction }
+    if (reference) proof.rebuild = { ...campaign.rebuild, sha256: digest }
     if (capture) {
       function find(layers, time) {
         for (const item of layers) {

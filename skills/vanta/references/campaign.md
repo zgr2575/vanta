@@ -124,8 +124,12 @@ Use a board-relative image or video file in `capture`. The section reviewer
 checks that the actual file is scheduled at that frame and records its layer.
 It detects a replaced capture on resume. You must still confirm from the
 pixels that the right control is visible, readable and supports the claim.
-For a verified rebuild without usable captures replace `capture` with
-`reconstruction` explaining the limitation and which reference guided it.
+If a control needs to move independently or a tight crop would blur the
+UI, use a [code reconstruction](interface.md). Replace `capture` with
+`reconstruction` explaining the reason and add `rebuild` with a board-relative
+`reference` file and the editable `layers` that should be visible at proof.
+If only documentation is available, identify the source and limitation
+in `reconstruction` and keep the shot clearly illustrative.
 
 These are jobs, not mandatory scenes. One shot may do several, and their
 order may change when the idea demands it. Every job must be somewhere.

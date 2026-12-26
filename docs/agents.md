@@ -33,9 +33,12 @@ researches the product, collects UI references and chooses a story. The
 local browser and Playwright Core for static public pages. Interactive or
 signed-in screens need an authorized browser session or supplied assets.
 The campaign board records a source, a proof section and its capture or
-a documented reason for reconstruction. The review tool checks that the
-planned file is scheduled at the proof frame. A reviewer still needs to
-inspect the picture and verify the claim. The creative workflow runs in
+a documented reason for reconstruction. For a capture, the review tool
+checks that the planned file is scheduled at the proof frame. For a
+[rebuilt interface](../skills/vanta/references/interface.md), it can pin
+the reference file and check the bounds of named native layers at that
+frame. A reviewer still needs to inspect the picture, check for occlusion
+and verify the claim. The creative workflow runs in
 your agent. Installing the skill does not start a model or a paid service.
 
 ## Connect the MCP server

@@ -62,10 +62,12 @@ Read [formats](references/formats.md) for the specific kind of film requested.
    domain lesson masquerading as an ad, or a tutorial unless requested.
    Choose a compelling image and an unexpected transformation only this
    story earns. Give the product itself the starring role.
-3. **Use the real UI in the edit.** Direct a moving shot through an approved
-   capture. Keep essential controls readable and show what changes. Source
-   assets yourself. If no usable image is available, document the limitation,
-   faithfully rebuild only verified states and identify the reconstruction.
+3. **Make the interface respond.** Collect real UI as visual evidence. Follow
+   [the interface workflow](references/interface.md) for product shots. Use a
+   capture for context when it stays sharp. Recreate the parts that change
+   in code when the shot needs independent motion, legible close-ups or
+   synchronized feedback. Verify both poses against the original and identify
+   the reconstruction. Do not imply a scripted interaction was a live run.
 4. Board the whole story and sound together. Include the
    [campaign evidence](references/campaign.md#4-board-the-film) on the board.
    Tie the strongest proof back to the opening. Never promise an outcome
