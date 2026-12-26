@@ -32,7 +32,7 @@ export interface LayoutMove<Name extends string> {
   ease?: Easing
 }
 
-export interface UiLayout<Name extends string> {
+export interface UiLayoutTracks<Name extends string> {
   /** Spread a box on a shape or clipped group, with all times on the same local clock. */
   boxes: Record<Name, Record<keyof Region, Scalar>>
   /** Resolve the target for a press, selection or camera stop. */
@@ -49,12 +49,12 @@ const axes = ['x', 'y', 'width', 'height'] as const
  */
 export function uiLayout<const Name extends string>(
   initial: Record<Name, Region>, moves: readonly LayoutMove<NoInfer<Name>>[],
-): UiLayout<Name> {
+): UiLayoutTracks<Name> {
   const names = Object.keys(initial) as Name[]
   const boxes = Object.fromEntries(names.map(name => {
     const { x, y, width, height } = initial[name]
     return [name, { x, y, width, height }]
-  })) as UiLayout<Name>['boxes']
+  })) as UiLayoutTracks<Name>['boxes']
   function box(name: Name) {
     if (!Object.hasOwn(boxes, name)) throw new RangeError(`Unknown UI region "${name}"`)
     return boxes[name]

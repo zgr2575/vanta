@@ -32,10 +32,10 @@ editing arbitrary files read by your own code. Export writes every frame
 and mixes audio.
 
 To use Vanta in an existing Node project, install the
-[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.3.1).
+[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.4.0).
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.3.1/zgr2575-vanta-0.3.1.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.4.0/zgr2575-vanta-0.4.0.tgz
 npx vanta --help
 ```
 
@@ -82,6 +82,7 @@ render the same data. The core runtime needs no browser or React installation.
 | --- | --- |
 | A camera move between real controls | [Camera tracks, framing and parallax](docs/kit/camera.md) |
 | An interaction that lands on the right frame | [Cursor, selection, scroll and UI builds](docs/kit/ui.md) |
+| Moving controls with attached labels | [Code-driven layout changes](docs/kit/ui.md#animate-the-controls-themselves) · [Example](examples/reflow.ts) |
 | Copy that rolls, types or makes room for a new word | [Typography](docs/kit/type.md) |
 | A cut carried by a moving subject | [Transitions](docs/kit/turns.md) and [masks](docs/masks.md) |
 | A turning device, a folding package or a stack of pages | [3D objects](docs/kit/objects.md) |
