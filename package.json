@@ -12,7 +12,7 @@
     "./jsx-dev-runtime": "./dist/src/jsx-runtime.js",
     "./schema": "./dist/src/project.schema.json"
   },
-  "files": ["dist/src", "examples", "docs", "skills", "assets"],
+  "files": ["dist/src", "src/project.schema.json", "examples", "docs", "skills", "assets"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
