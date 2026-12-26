@@ -22,9 +22,15 @@ review produces a silent opening preview and timed frames. Acceptance
 requires a separate observation about what earns the viewer's attention.
 The tool repeats that observation at the planned payoff and final review.
 
-A useful starting request is “Use Vanta to storyboard a six-second product
-demo. Show the input, the edit and the result. Build and review each section
-in order. Save the section evidence and tell me what changed after review.”
+## Start with a short brief
+
+> Use $vanta to launch this tool to designers shipping their first paid ad.
+> Pick a real job and show how it turns out. Give me the finished film and
+> editable source.
+
+The [launch guide](../skills/vanta/references/launch.md) connects the
+opening to the actual job, original artwork, proof and final invitation.
+The [Switch production notes](switch.md) show one example.
 
 For a SaaS explainer or launch you can just name the product and target
 duration. The agent follows the [campaign workflow](../skills/vanta/references/campaign.md),
@@ -34,12 +40,31 @@ local browser and Playwright Core for static public pages. Interactive or
 signed-in screens need an authorized browser session or supplied assets.
 The campaign board records a source, a proof section and its capture or
 a documented reason for reconstruction. For a capture, the review tool
-checks that the planned file is scheduled at the proof frame. For a
+checks the planned layer's file, bounds, clipping and opacity at the
+proof frame. For a
 [rebuilt interface](../skills/vanta/references/interface.md), it can pin
 the reference file and check the bounds of named native layers at that
 frame. A reviewer still needs to inspect the picture, check for occlusion
 and verify the claim. The creative workflow runs in
 your agent. Installing the skill does not start a model or a paid service.
+
+## Review the work before shipping
+
+Use [storyboard beats](../skills/vanta/references/sections.md) to check
+the exact frames where actions land. Review with `--play` to see a muted
+draft of the current section and its incoming cut. When every section has
+been accepted, run the [finishing helper](../skills/vanta/references/finish.md)
+from the project root with the unchanged final scene.
+
+```sh
+node .agents/skills/vanta/scripts/finish.mjs board.json film.json --score sound/score.json --out out/master
+```
+
+It rechecks approved samples, renders an MP4, mixes the score and runs
+[delivery checks](../skills/vanta/references/delivery.md) on the encoded
+file. Keep the original section reports. Use project audio by omitting
+`--score`, or pass `--silent` for an intentionally silent film.
+Watch the result, inspect the extracted frames and listen to the mix.
 
 ## Connect the MCP server
 
