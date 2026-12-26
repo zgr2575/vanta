@@ -17,11 +17,54 @@ function geometry(d: string) {
 
 export type Geometry = NonNullable<ReturnType<typeof geometry>>
 
+// Path2D accepts the valid prefix of an incomplete path. Verify every command
+// before clipping so a broken last segment cannot silently expose footage.
+function maskPath(data: string) {
+  const d = data.trim()
+  if (!/^[Mm]/.test(d)) return
+  const arity: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, S: 4, T: 2, A: 7, Z: 0 }
+  const number = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?/y
+  const flag = /[01]/y
+  const space = /\s*/y
+  let at = 0
+  function skipSpace() {
+    space.lastIndex = at
+    space.test(d)
+    at = space.lastIndex
+  }
+  let command = ''
+  while (at < d.length) {
+    const next = d[at].toUpperCase()
+    const explicit = next in arity
+    if (explicit) {
+      command = next
+      at++
+      skipSpace()
+    } else if (command === 'Z') return
+    for (let i = 0; i < arity[command]; i++) {
+      if ((!explicit || i) && d[at] === ',') {
+        at++
+        skipSpace()
+      }
+      const token = command === 'A' && (i === 3 || i === 4) ? flag : number
+      token.lastIndex = at
+      const value = token.exec(d)
+      if (!value || !Number.isFinite(Number(value[0]))) return
+      at = token.lastIndex
+      skipSpace()
+    }
+  }
+  const path = new Path2D(d)
+  const [x, y, right, bottom] = new Path2D(path).simplify().computeTightBounds()
+  if (right > x && bottom > y && [x, y, right, bottom].every(Number.isFinite)) return path
+}
+
 export async function loadResources(project: Project, baseDir: string) {
   const issues: Issue[] = []
   const fonts = new Map<string, string>()
   const images = new Map<string, Image>()
   const paths = new Map<string, Geometry>()
+  const masks = new Map<string, Path2D>()
   const swatch = createCanvas(1, 1).getContext('2d')
   const validColors = new Set<string>()
 
@@ -62,7 +105,17 @@ export async function loadResources(project: Project, baseDir: string) {
   async function preload(layers: Layer[], parent: string) {
     for (const [index, layer] of layers.entries()) {
       const path = parent + '/' + index
-      if (layer.type === 'group') await preload(layer.children, path + '/children')
+      if (layer.type === 'group') {
+        if (layer.clipPath !== undefined && !masks.has(layer.clipPath)) {
+          const mask = maskPath(layer.clipPath)
+          if (mask) masks.set(layer.clipPath, mask)
+          else issues.push({
+            severity: 'error', code: 'invalid-clip-path', id: layer.id, path: path + '/clipPath',
+            message: `Expected an SVG path enclosing an area for "${layer.id}"`,
+          })
+        }
+        await preload(layer.children, path + '/children')
+      }
       if (layer.type === 'text') checkColor(layer.color, path + '/color', layer.id)
       if ('shadow' in layer) checkColor(layer.shadow?.color, path + '/shadow/color', layer.id)
       if (layer.type === 'path' && !paths.has(layer.d)) {
@@ -93,5 +146,5 @@ export async function loadResources(project: Project, baseDir: string) {
     }
   }
   await preload(project.layers, '/layers')
-  return { issues, fonts, images, paths, swatch }
+  return { issues, fonts, images, paths, masks, swatch }
 }

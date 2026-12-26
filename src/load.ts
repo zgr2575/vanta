@@ -14,7 +14,7 @@ const common = ['id', 'type', 'start', 'duration', 'x', 'y', 'width', 'height', 
 const shape = ['fill', 'radius', 'stroke', 'strokeWidth', 'shadow']
 const fields = {
   mesh: ['vertices', 'faces', 'depth', 'rotateX', 'rotateY', 'perspective', 'fill', 'stroke', 'strokeWidth'],
-  group: ['children', 'clip', 'shadow'],
+  group: ['children', 'clip', 'clipRadius', 'clipPath', 'shadow'],
   path: ['d', 'fill', 'fillRule', 'stroke', 'strokeWidth', 'strokeProgress', 'lineCap', 'lineJoin', 'shadow'],
   text: ['text', 'fontFamily', 'fontSize', 'fontWeight', 'color', 'align', 'lineHeight', 'wrap'],
   image: ['src', 'fit'],

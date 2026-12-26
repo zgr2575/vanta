@@ -120,6 +120,8 @@
         "perspective": { "$ref": "#/definitions/scalar" },
         "children": { "$ref": "#/definitions/layers" },
         "clip": { "type": "boolean" },
+        "clipRadius": { "$ref": "#/definitions/scalar" },
+        "clipPath": { "$ref": "#/definitions/string" },
         "d": { "$ref": "#/definitions/string" },
         "fill": { "$ref": "#/definitions/fill" },
         "fillRule": { "enum": ["nonzero", "evenodd"] },

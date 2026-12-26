@@ -1,4 +1,4 @@
-import { createCanvas, Path2D } from '@napi-rs/canvas'
+import { createCanvas, Path2D, PathOp } from '@napi-rs/canvas'
 import type { Canvas, Image, SKRSContext2D } from '@napi-rs/canvas'
 import { loadResources, type Geometry } from './draw-resources.js'
 import { sample } from './time.js'
@@ -9,6 +9,7 @@ import { MeshError, prepareMesh, projectMesh, type Solid } from './mesh.js'
 import type { Bounds, Fill, Layer, Mesh, Path, Picture, Project, Shadow, Shape } from './types.js'
 
 type Box = Pick<Bounds, 'x' | 'y' | 'width' | 'height'>
+type Clip = Box & { mask?: Path2D }
 type Source = Canvas | Image
 
 function screenBox(ctx: SKRSContext2D, width: number, height: number, left = 0): Box {
@@ -29,6 +30,23 @@ function intersection(a: Box, b: Box): Box {
     width: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - x),
     height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y),
   }
+}
+
+// Inspection uses the same mask as Skia. Boolean operations mutate their
+// receiver, so only operate on a fresh path projected into frame coordinates.
+function intersectPath(ctx: SKRSContext2D, clip: Clip, local: Path2D): Clip {
+  const mask = new Path2D()
+  mask.addPath(local, ctx.getTransform())
+  if (clip.mask) mask.op(clip.mask, PathOp.Intersect)
+  const [x, y, right, bottom] = mask.computeTightBounds()
+  return { ...intersection(clip, { x, y, width: right - x, height: bottom - y }), mask }
+}
+
+function visibleBox(ctx: SKRSContext2D, clip: Clip, box: Box, w: number, h: number, left = 0): Box {
+  if (!clip.mask) return intersection(box, clip)
+  const rect = new Path2D()
+  rect.rect(left, 0, w, h)
+  return intersectPath(ctx, clip, rect)
 }
 
 function paintStyle(ctx: SKRSContext2D, fill: Fill, w: number, h: number) {
@@ -160,7 +178,7 @@ function contrast(ctx: SKRSContext2D, swatch: SKRSContext2D, box: Box, color: st
 /** Load local resources once. Each draw reuses the same canvas, so copy pixels
  * before drawing another frame if you need to retain them. */
 export async function prepare(project: Project, baseDir: string) {
-  const { issues, fonts, images, paths, swatch } = await loadResources(project, baseDir)
+  const { issues, fonts, images, paths, masks, swatch } = await loadResources(project, baseDir)
   const meshes = new Map<string, Solid>()
   for (const { layer, path } of walk(project.layers)) {
     if (layer.type !== 'mesh') continue
@@ -201,7 +219,7 @@ export async function prepare(project: Project, baseDir: string) {
       root.fillRect(0, 0, project.width, project.height)
     }
 
-    function paintList(list: Layer[], t: number, w: number, h: number, clip: Box, depth: number,
+    function paintList(list: Layer[], t: number, w: number, h: number, clip: Clip, depth: number,
       opacity: number, ctx: SKRSContext2D) {
       for (const item of inspect || ctx !== surfaces[depth] ? list : visibleLayers(list, t)) {
         // Untransformed chart bars can use the root coordinate system
@@ -250,7 +268,7 @@ export async function prepare(project: Project, baseDir: string) {
     }
 
     function paint(layer: Layer, parentTime: number, parentWidth: number, parentHeight: number,
-      clip: Box, depth: number, inheritedOpacity: number, ctx: SKRSContext2D) {
+      clip: Clip, depth: number, inheritedOpacity: number, ctx: SKRSContext2D) {
       const t = parentTime - (layer.start ?? 0)
       if (t < 0 || t >= (layer.duration ?? Infinity)) return
       // addColorStop throws for invalid CSS. Inspection still needs to return
@@ -289,19 +307,18 @@ export async function prepare(project: Project, baseDir: string) {
         if (inspect) {
           const { id, type } = layer
           const box = screenBox(ctx, w, h)
-          const visible = intersection(box, clip)
+          const visible = visibleBox(ctx, clip, box, w, h)
           bounds.push({ id, type, ...box, opacity, text: layer.type === 'text' ? layer.text : undefined })
           function warn(code: string, message: string) {
             diagnostics.push({ severity: 'warning', id, frame, code, message })
           }
           if (!visible.width || !visible.height) warn('offscreen', 'Layer is outside its visible area')
-          if (layer.type === 'group' && layer.clip) clip = visible
           if (layer.type === 'video' && !videos?.has(id)) unresolved.push(visible)
           if (layer.type === 'text' && layout) {
             const space = w - layout.width
             const left = layer.align === 'center' ? space / 2 : layer.align === 'right' ? space : 0
             const textBox = screenBox(ctx, layout.width, layout.height, left)
-            const textArea = intersection(textBox, clip)
+            const textArea = visibleBox(ctx, clip, textBox, layout.width, layout.height, left)
             if (layout.width > w + 0.01 || layout.height > h + 0.01) {
               warn('text-overflow', `Text needs ${Math.ceil(layout.width)} × ${Math.ceil(layout.height)} px`)
             } else if (visible.width && visible.height &&
@@ -332,10 +349,19 @@ export async function prepare(project: Project, baseDir: string) {
 
         switch (layer.type) {
           case 'group':
-            if (layer.clip) {
-              ctx.beginPath()
-              ctx.rect(0, 0, w, h)
-              ctx.clip()
+            if (layer.clip || layer.clipRadius !== undefined) {
+              const radius = Math.max(0, Math.min(w / 2, h / 2, sample(layer.clipRadius, t)))
+              const box = new Path2D()
+              if (radius) box.roundRect(0, 0, w, h, radius)
+              else box.rect(0, 0, w, h)
+              ctx.clip(box)
+              if (inspect) clip = intersectPath(ctx, clip, box)
+            }
+            if (layer.clipPath !== undefined) {
+              const path = masks.get(layer.clipPath)
+              if (!path) return
+              ctx.clip(path)
+              if (inspect) clip = intersectPath(ctx, clip, path)
             }
             if (alpha === 1 && !layer.shadow) {
               paintList(layer.children, t, w, h, clip, depth, opacity, ctx)

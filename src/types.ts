@@ -35,6 +35,10 @@ export interface Group extends Base {
   type: 'group'
   children: Layer[]
   clip?: boolean
+  /** Clip to the group box with animated corner radii in pixels. */
+  clipRadius?: Scalar
+  /** SVG path data in local coordinates, intersected with any box clip. */
+  clipPath?: string
   shadow?: Shadow
 }
 export interface Shape extends Base {
