@@ -23,6 +23,102 @@ export const uiDark: UiTheme = {
   surface: '#15171c', bar: '#1b1e24', muted: '#a0a7b4', line: '#30343d', accent: '#8fa2ff', shadow: 'rgba(0,0,0,0.55)',
 }
 
+export interface LayoutMove<Name extends string> {
+  /** Local frame where the controls begin moving. */
+  at: number
+  frames: number
+  /** Only the geometry that changes. Omitted values retain their last pose. */
+  to: Partial<Record<Name, Partial<Region>>>
+  ease?: Easing
+}
+
+export interface UiLayout<Name extends string> {
+  /** Spread a box on a shape or clipped group, with all times on the same local clock. */
+  boxes: Record<Name, Record<keyof Region, Scalar>>
+  /** Resolve the target for a press, selection or camera stop. */
+  at(name: Name, frame: number): Region
+  /** Attach a fixed-size label or icon to a moving box. Default is its center. */
+  pin(name: Name, options?: { u?: number, v?: number, dx?: number, dy?: number }): { x: Scalar, y: Scalar }
+}
+
+const axes = ['x', 'y', 'width', 'height'] as const
+
+/**
+ * Animate named UI regions across states without swapping entire screens.
+ * A panel can expand while its neighbor slides, and each control keeps its id.
+ */
+export function uiLayout<const Name extends string>(
+  initial: Record<Name, Region>, moves: readonly LayoutMove<NoInfer<Name>>[],
+): UiLayout<Name> {
+  const names = Object.keys(initial) as Name[]
+  const boxes = Object.fromEntries(names.map(name => {
+    const { x, y, width, height } = initial[name]
+    return [name, { x, y, width, height }]
+  })) as UiLayout<Name>['boxes']
+  function box(name: Name) {
+    if (!Object.hasOwn(boxes, name)) throw new RangeError(`Unknown UI region "${name}"`)
+    return boxes[name]
+  }
+  const ends = new Map<string, number>()
+  function check(name: Name, axis: keyof Region, value: number) {
+    if (!Number.isFinite(value) || ((axis === 'width' || axis === 'height') && value < 0)) {
+      throw new RangeError(`Invalid ${name}.${axis}`)
+    }
+  }
+  for (const name of names) for (const axis of axes) check(name, axis, initial[name][axis])
+  for (const move of moves) {
+    integer(move.at, 'move.at')
+    integer(move.frames, 'move.frames', 1)
+    for (const name of Object.keys(move.to) as Name[]) {
+      const target = box(name)
+      const patch = move.to[name]
+      if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new TypeError(`Expected a rectangle update for "${name}"`)
+      if ((ends.get(name) ?? 0) > move.at) throw new RangeError(`Overlapping moves for "${name}"`)
+      ends.set(name, move.at + move.frames)
+      for (const axis of Object.keys(patch) as (keyof Region)[]) {
+        if (!axes.includes(axis)) throw new RangeError(`Unknown geometry field ${axis}`)
+        const to = patch[axis]!
+        check(name, axis, to)
+        const current = target[axis]
+        const keys = typeof current === 'number' ? [] : current.keyframes
+        const from = typeof current === 'number' ? current : keys.at(-1)![1]
+        if (to === from) continue
+        // Bake just the moves. The sampler holds the endpoints during pauses.
+        const change = tweenWith(from, to, move.frames, move.ease ?? easings.travel, move.at)
+        if (keys.at(-1)?.[0] === move.at) keys.pop()
+        for (const key of change.keyframes) {
+          check(name, axis, key[1])
+          keys.push(key)
+        }
+        target[axis] = { keyframes: keys }
+      }
+    }
+  }
+  // A pin is a linear combination of two scalar tracks. Their joint breakpoints
+  // are enough even if the origin and size changed at different times.
+  function pinned(origin: Scalar, size: Scalar, fraction: number, offset: number): Scalar {
+    if (![fraction, offset].every(Number.isFinite)) throw new RangeError('Invalid pin coordinates')
+    if (typeof origin === 'number' && typeof size === 'number') return origin + size * fraction + offset
+    const times = new Set<number>()
+    for (const value of [origin, size]) {
+      if (typeof value !== 'number') for (const [frame] of value.keyframes) times.add(frame)
+    }
+    return { keyframes: [...times].sort((a, b) => a - b).map(f =>
+      [f, sample(origin, f) + sample(size, f) * fraction + offset]) }
+  }
+  return {
+    boxes,
+    at(name, frame) {
+      const b = box(name)
+      return { x: sample(b.x, frame), y: sample(b.y, frame), width: sample(b.width, frame), height: sample(b.height, frame) }
+    },
+    pin(name, { u = 0.5, v = 0.5, dx = 0, dy = 0 } = {}) {
+      const b = box(name)
+      return { x: pinned(b.x, b.width, u, dx), y: pinned(b.y, b.height, v, dy) }
+    },
+  }
+}
+
 const clamp = (n: number) => Math.max(0, Math.min(1, n))
 const mix = (a: number, b: number, p: number) => a + (b - a) * p
 /** Leaves briskly, then takes most of its time landing. It never overshoots. */
@@ -384,7 +480,7 @@ export interface WindowOptions extends Region {
 
 /** The clear area inside windowFrame(), relative to the window. */
 export function windowContent({ width, height, bar = 44, radius = 14 }: Size & { bar?: number, radius?: number }): Region {
-  // Groups clip to rectangles. This inset keeps square corners inside round ones.
+  // Keep square content inside the rounded window bezel.
   const inset = Math.ceil(radius * 0.3)
   if (width <= inset * 2 || height <= bar + inset) throw new RangeError('Window is too small for its frame')
   return { x: inset, y: bar, width: width - inset * 2, height: height - bar - inset }

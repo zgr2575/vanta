@@ -1,8 +1,8 @@
 # Interface motion
 
-Build product films from real captures and ordinary Vanta layers. Every helper
-returns a `Group` or `Scalar` that survives JSON and seeks to any frame. No
-browser is needed at render time.
+Build product films from real captures and ordinary Vanta layers. The
+authoring helpers produce serializable layers and tracks that seek to any
+frame. No browser is needed at render time.
 
 | You want to | Use |
 | --- | --- |
@@ -12,9 +12,70 @@ browser is needed at render time.
 | Read down a long page | `scrollViewport` |
 | Move one highlight between items | `selection` |
 | Assemble a panel | `layeredBuild` |
+| Expand a row and move its neighbors | `uiLayout` |
 
 Colors, labels, regions and captures are inputs. Choose them for the viewer: an
 approval amount for finance, a failing check for engineers, a queue for support.
+
+## Animate the controls themselves
+
+When viewers need to read a label at close range, draw it as text. Keep the
+recording for the wide view or to show real output. Check the two states
+against the capture and identify any illustrative reconstruction.
+
+The [working example](../../examples/reflow.ts) expands an item in a list
+and moves the second row in response. This smaller version shows the shared
+timing and geometry.
+
+```ts
+import { defineProject } from '@zgr2575/vanta'
+import { pointer, uiLayout } from '@zgr2575/vanta/kit'
+
+const click = 30
+const ui = uiLayout({
+  row: { x: 100, y: 100, width: 440, height: 64 },
+  next: { x: 100, y: 176, width: 440, height: 64 },
+}, [
+  { at: click, frames: 16, to: { row: { height: 134 }, next: { y: 246 } } },
+])
+const r = ui.at('row', click)
+export default defineProject({
+  width: 640, height: 360, duration: 90, fps: 30, background: '#edf1f8',
+  layers: [
+    { type: 'group', id: 'first', ...ui.boxes.row, clipRadius: 12, children: [
+      { type: 'rect', id: 'paper', fill: '#ffffff' },
+      { type: 'text', id: 'title', text: 'Delivery window', x: 20, y: 18, fontSize: 22, color: '#182439' },
+      { type: 'text', id: 'time', text: '11:15', x: 20, y: 72, fontSize: 32, color: '#215ed1', start: click + 11 },
+    ] },
+    { type: 'rect', id: 'second', ...ui.boxes.next, radius: 12, fill: '#ffffff' },
+    { type: 'text', id: 'address', text: 'Drop-off address', fontSize: 22, color: '#182439',
+      ...ui.pin('next', { u: 0, dx: 20, dy: -14 }) },
+    pointer({ id: 'tip', fps: 30, from: { x: 570, y: 280 }, clicks: [click],
+      moves: [{ at: 0, frames: 24, to: { x: r.x + 160, y: r.y + r.height / 2 } }],
+      retreat: { at: click + 1 } }),
+  ],
+})
+```
+
+Each name starts with an explicit rectangle in the same parent space.
+Moves update only the listed fields. A control can begin its next move
+when the previous one ends. Different controls can move simultaneously.
+An optional `ease` accepts a function, with `easings.travel` as the default.
+Keep dimensions nonnegative even during overshoot.
+
+- Spread `ui.boxes.name` on a shape or group. A group's children keep their
+  local sizes. Reposition or clip them as appropriate.
+- `ui.pin(name, {u, v, dx, dy})` returns animated x and y tracks. The
+  default anchor is the center. Use `u: 1, v: 0` for the top-right corner,
+  then offset in pixels. A pin positions the **origin** of the attached
+  layer. Subtract half the icon dimensions to center it.
+- `ui.at(name, frame)` samples the local rectangle. Aim a resting pointer
+  at that point or give it the same camera transform as the target.
+
+Use the same start frame for boxes and pins. For a late label, place it
+inside a group that starts on the layout clock and delay the child. The
+layout helper does not infer DOM flow or text wrapping. Specify how much
+room the expanded content needs. Export the layers, not the layout helper.
 
 ## Guide a viewer through a capture
 
