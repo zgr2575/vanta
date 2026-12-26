@@ -44,8 +44,8 @@ first finished section by covering the logo and asking who it was made for.
    keeps its identity.
 2. **The path.** Where the camera stands at each stop and what sends it to the
    next one. If no event sends it, cut the stop.
-3. **The payoff.** The frame that answers the opening. Compose it first and
-   protect it. Everything earlier exists to make it land.
+3. **The payoff.** Sketch the frame that answers the opening on the board.
+   Build it only when its section becomes active.
 
 Write them into the first section's `focus`, each section's `transition` and
 the last section's `result`. Then try to break the plan.
@@ -57,10 +57,11 @@ the last section's `result`. Then try to break the plan.
 - **Tell it with “so”.** “A slot opens, so the clinic calls Ines, so the day
   is full.” A story joined by “and also” is a feature list.
 
-## Make the hook an image, not an introduction
+## Make the hook an image
 
-Build one custom visual that exists only because of this idea. Start with the
-action already under way. Useful sources of surprise include the following.
+Build one custom visual that exists only because of this idea. Open inside
+the action or on a revealing contrast. A quiet image can carry the question.
+Use the [opening review](hooks.md) before moving on.
 
 - **Scale.** A tiny product detail fills the frame or carries something huge.
 - **Contradiction.** Two things that shouldn't coexist share one composition.

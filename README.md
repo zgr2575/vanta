@@ -32,10 +32,10 @@ editing arbitrary files read by your own code. Export writes every frame
 and mixes audio.
 
 To use Vanta in an existing Node project, install the
-[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.3.0).
+[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.3.1).
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.3.0/zgr2575-vanta-0.3.0.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.3.1/zgr2575-vanta-0.3.1.tgz
 npx vanta --help
 ```
 
@@ -141,6 +141,9 @@ Install the [agent skill](skills/vanta/SKILL.md) in a project with
 `npx vanta skill --install .agents/skills`. It starts with a storyboard and
 guides the agent through one section at a time. Each section gets its own
 stills, strips, diagnostics and review note before the next one begins.
+The [opening review](skills/vanta/references/hooks.md) includes a muted
+preview, a frame sheet and a separate hook note. The agent revisits the
+note when the film delivers on its opening promise.
 
 ## Rendering speed
 

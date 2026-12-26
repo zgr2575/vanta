@@ -5,7 +5,7 @@ import { dirname, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { findCli, loadJson, reviewApi, writeOutput } from './review.mjs'
 
-const usage = 'node sections.mjs board.json next | review scene.json --out dir [--cli file] | accept report.json --note "what you checked"'
+const usage = 'node sections.mjs board.json next | review scene.json --out dir [--cli file] | accept report.json --note "what you checked" [--hook-note "what earns attention"]'
 const read = file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -40,6 +40,14 @@ function validate(board) {
     start = section.end
   }
   if (start !== board.duration) throw new Error('Sections must cover the entire duration')
+  if (board.hook !== undefined) {
+    const hook = board.hook
+    if (!text(hook?.audience ?? board.campaign?.audience)) throw new Error('Missing hook.audience')
+    for (const field of ['firstFrame', 'stakes', 'question', 'payoff']) {
+      if (!text(hook?.[field])) throw new Error(`Missing hook.${field}`)
+    }
+    if (!board.sections.some(section => section.id === hook.payoff)) throw new Error('hook.payoff must name a section')
+  }
   if (board.campaign !== undefined) {
     const c = board.campaign
     for (const field of ['product', 'audience', 'promise', 'source', 'action', 'proof', 'cta', 'sound']) {
@@ -48,6 +56,29 @@ function validate(board) {
     if (!board.sections.some(section => section.id === c.proof)) throw new Error('campaign.proof must name a section')
     if (text(c.capture) === text(c.reconstruction)) throw new Error('Include either a campaign.capture file or a reason for a reconstruction')
   }
+}
+
+// Review only the opening that exists so far. A quick cut must not bring
+// unbuilt frames from the next section into the first review.
+function opening(board) {
+  const end = Math.min(board.sections[0].end, Math.ceil(3 * board.fps))
+  const samples = [0, Math.round(board.fps / 2), Math.round(1.5 * board.fps), end - 1]
+  return {
+    end, frames: [...new Set(samples.map(n => Math.min(n, end - 1)))],
+    audience: board.hook?.audience ?? board.campaign.audience,
+    payoff: board.hook?.payoff ?? board.campaign.proof,
+  }
+}
+
+function openingSheet(video, image, frames) {
+  const select = frames.map(n => `eq(n,${n})`).join('+')
+  const grid = frames.length === 4 ? '2x2' : frames.length + 'x1'
+  const vf = [`select='${select}'`, 'scale=480:270:force_original_aspect_ratio=decrease',
+    'pad=480:270:(ow-iw)/2:(oh-ih)', `tile=${grid}:nb_frames=${frames.length}:padding=4`].join(',')
+  const result = spawnSync('ffmpeg', ['-nostdin', '-v', 'error', '-n', '-i', video,
+    '-vf', vf, '-frames:v', '1', image], { encoding: 'utf8', windowsHide: true })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw new Error(`Opening sheet failed: ${result.stderr.trim()}`)
 }
 
 function samples({ start, end, representativeFrame }, previous) {
@@ -69,7 +100,8 @@ async function draw(cli, api, scene, out, report) {
   const project = api && await loadJson(api, scene)
   const base = dirname(scene)
   function run(command, frame, ...args) {
-    const result = spawnSync(process.execPath, [cli, command, scene, '--at', String(frame), ...args], {
+    const at = frame === undefined ? [] : ['--at', String(frame)]
+    const result = spawnSync(process.execPath, [cli, command, scene, ...at, ...args], {
       encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024,
     })
     if (result.error) throw result.error
@@ -89,7 +121,7 @@ async function draw(cli, api, scene, out, report) {
   }
   for (const frame of report.frames) {
     const crops = report.section.intendedCrops ?? []
-    const check = api ? await api.check(project, scene, frame) : run('check', frame, ...crops.length ? [] : ['--strict'])
+    const check = api ? await api.check(project, scene, frame) : run('check', frame, ...(crops.length ? [] : ['--strict']))
     // Allow only declared camera crops. A label that does not fit its own box still fails.
     const intended = check.issues.filter(issue => issue.severity === 'warning' && crops.includes(issue.id) &&
       (issue.code === 'offscreen' || (issue.code === 'text-overflow' && issue.message === 'Text extends past the frame or a clipping group')))
@@ -102,13 +134,25 @@ async function draw(cli, api, scene, out, report) {
   for (const { start, count } of report.strips) {
     await image(start, `strip-${start}-${count}.png`, count)
   }
+  if (report.hook) {
+    const { end, frames } = report.hook
+    const video = join(out, 'opening.mp4')
+    const sheet = join(out, 'opening.png')
+    if (api?.renderRange && api.draft) {
+      await api.renderRange(api.draft(project), base, video, { end, mute: true })
+    } else {
+      run('render', undefined, '--draft', '--mute', '--to', String(end), '-o', video)
+    }
+    openingSheet(video, sheet, frames)
+    report.hook.files = ['opening.mp4', 'opening.png'].map(file => ({ file, sha256: hash(join(out, file)) }))
+  }
 }
 
 async function main() {
   const string = { type: 'string' }
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { out: string, cli: string, note: string } })
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { out: string, cli: string, note: string, 'hook-note': string } })
   const [file, command, input] = positionals
-  const allowed = new Map([['next', []], ['review', ['out', 'cli']], ['accept', ['note']]])
+  const allowed = new Map([['next', []], ['review', ['out', 'cli']], ['accept', ['note', 'hook-note']]])
   if (!allowed.has(command) || positionals.length !== (command === 'next' ? 2 : 3) ||
       Object.keys(values).some(key => !allowed.get(command).includes(key))) throw new Error(usage)
 
@@ -116,6 +160,7 @@ async function main() {
   validate(board)
   const progress = resolve(file) + '.progress.json'
   const campaign = board.campaign
+  const reviewHook = !!(board.hook || campaign)
   const capture = campaign?.capture && resolve(dirname(file), campaign.capture)
   const boardHash = capture ? hash(file) + ':' + hash(capture) : hash(file)
   const state = existsSync(progress) ? read(progress) : { boardHash, accepted: [] }
@@ -123,6 +168,9 @@ async function main() {
   if (!Array.isArray(state.accepted) || state.accepted.some((entry, i) =>
     entry?.id !== board.sections[i]?.id || !text(entry?.note) || !text(entry.report) || hash(entry.report) !== entry.digest)) {
     throw new Error('Invalid progress or changed review evidence')
+  }
+  if (reviewHook && state.accepted.length && !text(state.accepted[0].hookNote)) {
+    throw new Error('Missing opening review. Archive the progress file and review the hook first.')
   }
   function update() {
     const temp = progress + '.' + randomUUID()
@@ -132,7 +180,11 @@ async function main() {
   function next() {
     const accepted = state.accepted.length
     const section = board.sections[accepted]
-    return { stage: section ? 'section' : 'final-review', accepted, total: board.sections.length, section }
+    const hook = reviewHook ? opening(board) : undefined
+    const hookNote = state.accepted[0]?.hookNote
+    return { stage: section ? 'section' : 'final-review', accepted, total: board.sections.length, section,
+      ...(hook && !accepted && { hook }),
+      ...(hookNote && (!section || section.id === hook?.payoff) && { revisitHook: hookNote }) }
   }
   if (command === 'next') return next()
   const { section, accepted } = next()
@@ -146,10 +198,18 @@ async function main() {
     if (data.error || data.section.id !== section.id || data.boardHash !== boardHash || data.sceneHash !== hash(data.scene)) {
       throw new Error('Scene or section changed. Review it again.')
     }
-    for (const image of data.images) {
+    let hookNote
+    if (reviewHook && !accepted) {
+      if (!data.hook?.files?.length) throw new Error('Generate a fresh review with a muted opening preview')
+      hookNote = values['hook-note']?.trim()
+      if (!hookNote || hookNote === values.note.trim()) {
+        throw new Error('Watch opening.mp4 and supply a separate --hook-note about the visible stakes and reason to keep watching')
+      }
+    } else if (values['hook-note'] !== undefined) throw new Error('--hook-note applies only to the opening review')
+    for (const image of [...data.images, ...(data.hook?.files ?? [])]) {
       if (hash(join(dirname(report), image.file)) !== image.sha256) throw new Error(`Changed evidence: ${image.file}`)
     }
-    state.accepted.push({ id: section.id, ...state.pending, note: values.note.trim() })
+    state.accepted.push({ id: section.id, ...state.pending, note: values.note.trim(), hookNote })
     delete state.pending
     update()
     return next()
@@ -187,6 +247,7 @@ async function main() {
   mkdirSync(out)
   const report = join(out, 'report.json')
   const data = { boardHash, section, scene, proof, sceneHash: hash(scene), ...samples(section, board.sections[accepted - 1]), checks: [], images: [] }
+  if (reviewHook && !accepted) data.hook = opening(board)
   delete state.pending
   try {
     const api = await reviewApi(cli, values.cli)
@@ -201,7 +262,7 @@ async function main() {
   save(report, data)
   state.pending = { report, digest: hash(report) }
   update()
-  return { stage: 'inspect', report, section, images: data.images.map(image => image.file) }
+  return { stage: 'inspect', report, section, images: data.images.map(image => image.file), hook: data.hook }
 }
 
 try {

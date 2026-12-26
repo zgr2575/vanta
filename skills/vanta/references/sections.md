@@ -11,6 +11,13 @@ film. Keep the same format and clock in the scene.
 ```json
 {
   "width": 1280, "height": 720, "fps": 30, "duration": 120,
+  "hook": {
+    "audience": "Passenger trying to catch train 214",
+    "firstFrame": "Train 214 is boarding. Platform 6 is selected.",
+    "stakes": "The platform changes just before departure.",
+    "question": "Which platform should the passenger head to?",
+    "payoff": "change"
+  },
   "sections": [
     {
       "id": "find", "start": 0, "end": 45,
@@ -30,7 +37,11 @@ film. Keep the same format and clock in the scene.
 }
 ```
 
-All shown fields except `representativeFrame` are required.
+Use a [hook](hooks.md) for new films. The helper also enables the opening
+review automatically for campaign boards without a hook, using the
+campaign's audience and proof section. Existing noncampaign boards without
+a hook keep their original workflow. An explicit hook must name an existing
+payoff section. `representativeFrame` is optional.
 If a camera move deliberately leaves part of the scene outside the image,
 you may add `"intendedCrops": ["previous-row"]` to that section in the board.
 Only those named layers can cross the visible frame or clip edge. The checks
@@ -74,7 +85,10 @@ each command through that CLI.
    node skills/vanta/scripts/sections.mjs board.json review film.json --out out/find-1
    ```
 
-3. Read `report.json`. Open each full-size PNG and read every strip in order.
+3. For the opening, watch `opening.mp4` on mute first. Inspect `opening.png`
+   and match its frames to `report.json`. These two files require FFmpeg.
+   The preview never includes unbuilt sections. For every section, open
+   each full-size PNG and read every strip in order.
    The helper runs strict checks and draws the first, middle, last and optional
    representative frames, removing duplicates. It samples consecutive frames
    around the midpoint and ending. A representative frame adds a strip with up
@@ -94,9 +108,11 @@ each command through that CLI.
    verified. Use your own observations and the correct report path.
 
    ```sh
-   node skills/vanta/scripts/sections.mjs board.json accept out/find-1/report.json --note "Train 214 stays visible. The underline reaches platform 6 by frame 44."
+   node skills/vanta/scripts/sections.mjs board.json accept out/find-1/report.json --note "The underline reaches platform 6 by frame 44." --hook-note "At frame 0 train 214 is boarding. The passenger needs to know which platform to go to now."
    ```
 
+   Omit `--hook-note` for subsequent sections. Read `revisitHook` at the
+   payoff and at final review, and verify the promised answer in the picture.
    The response identifies the next section. Repeat from step 2. The final
    response has `stage` set to `final-review`. Run the full [film review](review.md),
    play the final export and verify its audio, frame count and joins.
@@ -107,7 +123,10 @@ Keep the local `board.json.progress.json` file beside the board and leave it
 out of version control. It records accepted IDs, notes and report paths,
 plus the latest pending review. Use one reviewer at a time. Acceptance
 requires the current section's successful report, unchanged scene JSON,
-matching PNG evidence and a nonempty note. Asset contents are outside the
+matching evidence and a nonempty note. The opening preview, contact sheet
+and separate hook note are required for a hook or campaign. For an older
+campaign accepted without that note, archive its progress file and review
+the opening again. Apart from the pinned campaign capture, asset contents are outside the
 scene fingerprint. Rerun review if a source file or font changes.
 
 If you revise the storyboard or change previously accepted work, preserve

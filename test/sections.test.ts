@@ -129,9 +129,66 @@ test('campaign checks pin the UI capture to a frame and detect changed evidence'
   await writeFile(source, JSON.stringify({ ...format, layers }))
   const pass = success('review', source, '--out', join(dir, 'good'))
   assert.equal(JSON.parse(await readFile(pass.report, 'utf8')).proof.layer, 'editor')
+  assert.deepEqual(pass.hook.frames, [0, 9])
+  assert.match(run('accept', pass.report, '--note', 'The edit is in focus').stderr, /--hook-note/)
   context.clearRect(0, 0, 64, 48)
   await writeFile(capture, canvas.toBuffer('image/png'))
   assert.match(run('accept', pass.report, '--note', 'The edit is in focus').stderr, /Storyboard changed/)
+})
+
+test('opening review pins a silent excerpt and carries the viewer question to the payoff', async t => {
+  const { dir, board, source, run, success } = await setup(t)
+  const hook = {
+    audience: 'Dispatcher', firstFrame: 'An empty slot beside a queue', stakes: 'A stranded passenger',
+    question: 'Can the passenger get a seat?', payoff: 'outro',
+  }
+  const plan = {
+    ...format, fps: 30, duration: 150, hook,
+    sections: [{ ...intro, end: 120 }, { ...outro, start: 120, end: 150 }],
+  }
+  for (const invalid of [{ stakes: ' ' }, { payoff: 'typo' }, { firstFrame: 1 }]) {
+    await writeFile(board, JSON.stringify({ ...plan, hook: { ...hook, ...invalid } }))
+    assert.match(run('next').stderr, /hook\./)
+  }
+  await writeFile(board, JSON.stringify(plan))
+  await writeFile(source, JSON.stringify({ ...scene, fps: 30, duration: 150 }))
+  assert.deepEqual(success('next').hook.frames, [0, 15, 45, 89])
+  const out = join(dir, 'opening')
+  const result = success('review', source, '--out', out)
+  const video = join(out, 'opening.mp4')
+  const info = spawnSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', video], { encoding: 'utf8' })
+  assert.equal(info.status, 0, info.stderr)
+  const streams = JSON.parse(info.stdout).streams
+  assert.equal(streams.length, 1)
+  assert.equal(streams[0].codec_type, 'video')
+  assert.equal(+streams[0].nb_frames, 90)
+  const note = 'The queue remains readable.'
+  const why = 'The empty seat changes the fate of the passenger in line.'
+  const args = ['accept', result.report, '--note', note, '--hook-note']
+  assert.match(run(...args, note).stderr, /separate/)
+  for (const name of ['opening.mp4', 'opening.png']) {
+    const file = join(out, name)
+    const bytes = await readFile(file)
+    assert.ok(bytes.length > 32)
+    await writeFile(file, 'replaced')
+    assert.match(run(...args, why).stderr, /Changed evidence/)
+    await writeFile(file, bytes)
+  }
+  assert.equal(success(...args, why).revisitHook, why)
+  assert.equal(success('next').revisitHook, why)
+  const second = success('review', source, '--out', join(dir, 'end'))
+  assert.equal(second.hook, undefined)
+  assert.equal(success('accept', second.report, '--note', 'Seat filled').revisitHook, why)
+})
+
+test('a single frame hook stays in its own section with a CLI override', async t => {
+  const { board, source, dir, success } = await setup(t)
+  await writeFile(board, JSON.stringify({ ...format, sections: [{ ...intro, end: 1 }, { ...outro, start: 1 }],
+    campaign: { product: 'Map', audience: 'Travelers', promise: 'Find a train', source: 'Approved guide',
+      proof: 'outro', action: 'Choose route', cta: 'Plan your trip', sound: 'Silent', reconstruction: 'Public guide' } }))
+  const first = success('review', source, '--out', join(dir, 'single'), '--cli', resolve('dist/src/cli.js'))
+  assert.deepEqual(first.hook.frames, [0])
+  assert.equal(first.hook.end, 1)
 })
 
 test('one process captures strict evidence and a failed CLI override invalidates the pending pass', async t => {

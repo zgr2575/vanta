@@ -90,7 +90,8 @@ Score each from 0 to 2.
 | Escalates | The payoff is a larger or transformed version of the hook |
 | Fits the audience | Its humor, pace, references and finish suit this viewer |
 
-Drop any idea with a zero in Owned or Proves. Keep the highest score. On a tie, take
+Drop any idea with a zero in Stops the viewer, Owned or Proves.
+Test [two openings](hooks.md) for the best concept. On a tie, take
 the one that is easier to describe without mentioning animation. If the best
 is below 7, pitch again from a different detail in the evidence.
 
@@ -99,7 +100,7 @@ exact, no floating cards” directs a film. “Modern and clean” does not.
 
 ## 4. Board the film
 
-In a Vanta storyboard, include a `campaign` object alongside `sections`.
+In a Vanta storyboard, include a `campaign` object alongside `hook` and `sections`.
 Adapt this illustration to the evidence you actually found.
 
 ```json
@@ -131,7 +132,7 @@ order may change when the idea demands it. Every job must be somewhere.
 
 | Job | What must be visible | Fails when |
 | --- | --- | --- |
-| Hook | A custom image built for this idea, already in progress at frame 0 | It opens on a logo, title card, empty background or definition |
+| Hook | A concrete risk, surprising result or contradiction the viewer recognizes | Only the logo, title or background moves |
 | Entry | The hook becomes, reveals or collides with the real interface | The interface arrives as an unrelated next slide |
 | Proof | Real input, product action and changed result, on the same subject | A caption claims what the screen never does |
 | Payoff | The consequence at its largest, linked to the opening image | It ends on a feature grid or summary |
@@ -151,8 +152,8 @@ says. Talk about the viewer's result. Avoid “introducing”, “seamless”,
 
 **Choreograph the interface as a performer.** For each product shot, write
 what enters, which real part leads, what it changes and what exits with it.
-At least one proof shot should do something a screen recording can't, such as
-letting a result leave its panel and become the next scene.
+When it helps, let a result leave its panel and become the next scene.
+If an uninterrupted real interaction proves the point better, stay with it.
 
 **Connect the shots.** Each `transition` names the object, shape, direction
 or sound that crosses the boundary. “Fade to next” is unfinished. A plain

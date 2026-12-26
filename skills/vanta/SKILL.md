@@ -9,6 +9,13 @@ description: Research, art-direct, storyboard, animate, score and review origina
 Review it with its incoming join, fix defects and record evidence before
 starting the next section. Review the complete export after assembly.**
 
+**Win the opening before building the rest.** For every new film, plan
+[the hook](references/hooks.md) around a specific viewer, a visible stake
+and the question the product will answer. Compare at least two opening
+images on the storyboard. Include a top-level `hook` in the board. If the
+opening could sell an unrelated product unchanged, replace it. A headline,
+logo or expensive effect alone is insufficient.
+
 Use `vanta` or `node dist/src/cli.js` from a built checkout. Run commands at the
 project root. Set `$SKILL` to this skill's directory for the Node helpers.
 
@@ -61,6 +68,8 @@ Read [formats](references/formats.md) for the specific kind of film requested.
    faithfully rebuild only verified states and identify the reconstruction.
 4. Board the whole story and sound together. Include the
    [campaign evidence](references/campaign.md#4-board-the-film) on the board.
+   Tie the strongest proof back to the opening. Never promise an outcome
+   the evidence cannot show.
    Build in order as below.
    Design the opening, proof, payoff and close as a coherent film. Use the
    intended publishing format. Favor precise bold animation, custom art and
@@ -135,27 +144,33 @@ node "$SKILL/scripts/sections.mjs" board.json review work.json --out out/intro-1
 vanta render work.json --draft --from 0 --to 60 -o out/intro-1/play.mp4
 ```
 
-1. Read the report. **Open every still and strip.** Try to answer the
+1. **Review the opening cold.** Play `opening.mp4` once muted, before reading
+   your notes. Inspect `opening.png` at phone size. Identify the specific
+   situation, the viewer's reason to care and what the next shot owes them.
+   If those are unclear, fix and rerun this section. On the payoff section
+   answer the earlier `revisitHook` note with a frame of visible proof.
+2. Read the report. **Open every still and strip.** Try to answer the
    viewer's question from the images alone. Revisit the
    [critique](references/craft.md#critique-the-active-section). Check the smallest display, longest label,
    real footage, captions, contrast and collisions at full resolution.
-2. Play at speed with sound where present. Include the previous ending in
+3. Play at speed with sound where present. Include the previous ending in
    the range for each incoming cut. Inspect consecutive frames across that
    join, contact, fastest motion and first readable result. Check continuity,
    missing or duplicate frames, cue timing and competing movement.
-3. Fix failures and repeat in a fresh directory. If the board, assets or
+4. Fix failures and repeat in a fresh directory. If the board, assets or
    accepted work changed, follow the [revision procedure](references/sections.md#evidence-and-revisions).
    Keep the section active while any required review is incomplete.
-4. Record exact frames, what stayed legible or changed, join evidence and
+5. Record exact frames, what stayed legible or changed, join evidence and
    any repair and recheck. Accept only the latest pass you inspected.
    Never bulk-accept or work ahead. A clean check cannot establish comprehension.
 
 ```sh
-node "$SKILL/scripts/sections.mjs" board.json accept out/intro-1/report.json --note "Opening, no incoming cut. Frames 0, 32 and 59 keep train 214 legible. Playback confirms the underline lands on platform 6."
+node "$SKILL/scripts/sections.mjs" board.json accept out/intro-1/report.json --note "Train 214 remains legible at 0, 32 and 59." --hook-note "At 15 the platform changes with two minutes to departure. Can the passenger still catch 214?"
 node "$SKILL/scripts/sections.mjs" board.json next
 ```
 
-Without the helper, keep the same blocking sequence in a written log.
+Use `--hook-note` only for the opening. Without the helper, keep the same
+blocking sequence in a written log.
 For a later join, record a finding such as "Frames 57-63 keep train 214
 at the same height. The old platform remains beside the new one at 63."
 Use `check`, `inspect`, `still`, `sheet` and `strip` via CLI or read-only MCP.
@@ -170,7 +185,9 @@ node "$SKILL/scripts/review.mjs" film.tsx --out out/final-review --movie out/fil
 ffprobe -v error -show_streams -of json out/film.mp4
 ```
 
-Follow the [full review](references/review.md). Inspect the sheet and every
+Follow the [full review](references/review.md). Replay the first few seconds
+from the actual export and check the promised payoff against `revisitHook`.
+Inspect the sheet and every
 flag. Add `--beats` passes for missed cuts. Watch the entire encoded movie,
 including every join and the ending, and listen to the mix. For loops add
 `--loop` and inspect the last two frames followed by the first two. Verify

@@ -16,7 +16,11 @@ This creates `.agents/skills/vanta` and refuses to overwrite an existing
 directory. Point the flag at the skills folder your agent uses. To read the
 instructions or find the package copy without writing files, run
 `npx vanta skill`. The [entry point](../skills/vanta/SKILL.md) links to the
-full review process and two standalone Node helpers.
+full review process and standalone helpers. For new films, put a
+[hook](../skills/vanta/references/hooks.md) on the storyboard. The first
+review produces a silent opening preview and timed frames. Acceptance
+requires a separate observation about what earns the viewer's attention.
+The tool repeats that observation at the planned payoff and final review.
 
 A useful starting request is “Use Vanta to storyboard a six-second product
 demo. Show the input, the edit and the result. Build and review each section
