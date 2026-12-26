@@ -6,7 +6,8 @@
   <a href="#give-an-agent-a-brief">Agent skill</a> ·
   <a href="#open-an-example">Examples</a> ·
   <a href="#render-times">Benchmarks</a> ·
-  <a href="docs/workflows.md">Docs</a>
+  <a href="docs/workflows.md">Docs</a> ·
+  <a href="#contribute">Contribute</a>
 </p>
 
 [![Switch — a Vanta launch film. A single animated festival poster becomes twelve city editions. Open the full 44-second film with sound.](https://raw.githubusercontent.com/zgr2575/vanta/main/assets/switch.webp)](https://github.com/zgr2575/vanta/releases/download/v0.5.0/Vanta-Switch.mp4)
@@ -23,6 +24,9 @@ FFmpeg encodes the video. The core renderer runs without a browser or React.
 In *Switch*, the brief changes from one city to twelve. A layer named
 `city` lets the agent find the text, measure its bounds and render every
 edition from [one template](docs/batch.md).
+
+Enjoyed *Switch*? Give [Vanta](https://github.com/zgr2575/vanta) a **★ Star**
+on GitHub or [help build the next release](#contribute).
 
 ## Quick start
 
@@ -89,8 +93,15 @@ See the [optional React adapter](extras/react) and [HTML workflow](extras/html).
 
 ## Contribute
 
-Run `npm ci` and `npm test` from a clone. Only run trusted scenes because
-TypeScript and JSX execute with your user permissions.
+**First pull request?** A clearer sentence in the docs or a small scene
+that teaches one motion trick is a great place to start.
+
+- [Share an example](CONTRIBUTING.md#your-first-contribution) that other people can edit and render.
+- [Report a bug](https://github.com/zgr2575/vanta/issues/new) with a tiny scene and the frame where it goes wrong.
+- [Pick an open issue](https://github.com/zgr2575/vanta/issues) or [run the benchmarks](bench) on your machine.
+
+For code changes, run `npm ci` and `npm test` from a clone. Only run trusted
+scenes because TypeScript and JSX execute with your user permissions.
 
 [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) ·
 [Third-party notices](THIRD-PARTY-NOTICES.txt) · [Releases](https://github.com/zgr2575/vanta/releases)

@@ -1,5 +1,19 @@
 # Working on Vanta
 
+## Your first contribution
+
+Small pull requests are welcome. If a command took you two tries, show the
+next reader the missing step. If you learned a motion trick, add a short,
+self-contained scene to [examples](examples) and include its render command
+in your pull request. A still or a short clip helps reviewers see the result.
+
+Found a broken frame? [Open an issue](https://github.com/zgr2575/vanta/issues/new)
+with the smallest scene that reproduces it, the command you ran, and what
+you expected to see. Include the frame number, OS and Vanta version.
+Replace private media with a small public or generated example.
+
+## Set up a checkout
+
 Use Node 22.18 or newer and FFmpeg with libx264. Run `npm ci`, then
 `npm test`. The tests use temporary files, generated footage and short audio
 signals. They exercise the compiled JS, including the worker entry point.
