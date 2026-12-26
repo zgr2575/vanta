@@ -1,0 +1,37 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install media tools and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation
+      - run: npm ci
+      - run: npm test
+      - run: npm ci --prefix extras/react
+      - run: npm test --prefix extras/react
+      - name: Render a JSX project with the installed CLI
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          npm install ./zgr2575-vanta-*.tgz
+          ./node_modules/.bin/vanta render "$GITHUB_WORKSPACE/examples/orbit.tsx" -o orbit.mp4
+          ./node_modules/.bin/vanta motion orbit.mp4 --loop
