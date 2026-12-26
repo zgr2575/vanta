@@ -1,0 +1,39 @@
+{
+  "$schema": "../src/project.schema.json",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "duration": 90,
+  "background": "#17201e",
+  "layers": [
+    {
+      "type": "ellipse",
+      "id": "sunrise",
+      "x": 496,
+      "y": { "keyframes": [[0, 698], [89, 532]], "ease": "inOut" },
+      "width": 288,
+      "height": 288,
+      "fill": "#fa4e20"
+    },
+    {
+      "type": "rect",
+      "id": "rule",
+      "x": { "keyframes": [[0, 622], [36, 514], [89, 482]], "ease": "out" },
+      "y": 424,
+      "width": { "keyframes": [[0, 36], [36, 252], [89, 316]], "ease": "out" },
+      "height": 5,
+      "fill": "#fa4e20"
+    },
+    {
+      "type": "text",
+      "id": "headline",
+      "text": "First light",
+      "width": 1280,
+      "align": "center",
+      "y": { "keyframes": [[0, 318], [32, 290], [89, 278]], "ease": "out" },
+      "opacity": { "keyframes": [[0, 0.7], [12, 1]] },
+      "fontSize": 72,
+      "color": "#f4f0e2"
+    }
+  ]
+}
