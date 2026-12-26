@@ -1,0 +1,227 @@
+import { createCanvas } from '@napi-rs/canvas'
+import type { Canvas, Image, SKRSContext2D } from '@napi-rs/canvas'
+import { loadResources } from './draw-resources.js'
+import { sample } from './time.js'
+import { createTypesetter } from './typography.js'
+import type { Bounds, Layer, Picture, Project, Shape } from './types.js'
+
+type Box = Pick<Bounds, 'x' | 'y' | 'width' | 'height'>
+type Source = Canvas | Image
+
+function screenBox(ctx: SKRSContext2D, width: number, height: number, left = 0): Box {
+  const { a, b, c, d, e, f } = ctx.getTransform()
+  return {
+    x: e + a * left + Math.min(0, a * width) + Math.min(0, c * height),
+    y: f + b * left + Math.min(0, b * width) + Math.min(0, d * height),
+    width: Math.abs(a * width) + Math.abs(c * height),
+    height: Math.abs(b * width) + Math.abs(d * height),
+  }
+}
+
+function intersection(a: Box, b: Box): Box {
+  const x = Math.max(a.x, b.x)
+  const y = Math.max(a.y, b.y)
+  return {
+    x, y,
+    width: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - x),
+    height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y),
+  }
+}
+
+function shape(ctx: SKRSContext2D, layer: Shape, w: number, h: number, time: number) {
+  ctx.fillStyle = layer.fill
+  const radius = Math.max(0, Math.min(w / 2, h / 2, sample(layer.radius, time)))
+  if (layer.type === 'rect' && !radius && !layer.stroke) {
+    ctx.fillRect(0, 0, w, h)
+    return
+  }
+  ctx.beginPath()
+  if (layer.type === 'ellipse') ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI)
+  else ctx.roundRect(0, 0, w, h, radius)
+  ctx.fill()
+  const lineWidth = sample(layer.strokeWidth, time, 1)
+  if (layer.stroke && lineWidth > 0) {
+    ctx.strokeStyle = layer.stroke
+    ctx.lineWidth = lineWidth
+    ctx.stroke()
+  }
+}
+
+function picture(ctx: SKRSContext2D, src: Source, fit: Picture['fit'], w: number, h: number) {
+  const sw = src.width
+  const sh = src.height
+  if (fit === 'stretch' || sw * h === sh * w) {
+    ctx.drawImage(src, 0, 0, w, h)
+  } else if (fit === 'contain') {
+    const ratio = Math.min(w / sw, h / sh)
+    ctx.drawImage(src, (w - sw * ratio) / 2, (h - sh * ratio) / 2, sw * ratio, sh * ratio)
+  } else {
+    const ratio = Math.max(w / sw, h / sh)
+    ctx.drawImage(src, (sw - w / ratio) / 2, (sh - h / ratio) / 2, w / ratio, h / ratio, 0, 0, w, h)
+  }
+}
+
+function luminance(rgb: Uint8ClampedArray) {
+  function linear(value: number) {
+    value /= 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2])
+}
+
+// Composite the actual CSS color over the center of the visible text box.
+// The sample is a hint for reviews, not a guarantee for textured backdrops.
+function contrast(ctx: SKRSContext2D, swatch: SKRSContext2D, box: Box, color: string) {
+  const x = Math.floor(box.x + box.width / 2)
+  const y = Math.floor(box.y + box.height / 2)
+  const bg = ctx.getImageData(x, y, 1, 1)
+  if (bg.data[3] < 255) return Infinity
+  swatch.putImageData(bg, 0, 0)
+  swatch.fillStyle = color
+  swatch.fillRect(0, 0, 1, 1)
+  const a = luminance(bg.data)
+  const b = luminance(swatch.getImageData(0, 0, 1, 1).data)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+/** Load local resources once. Each draw reuses the same canvas, so copy pixels
+ * before drawing another frame if you need to retain them. */
+export async function prepare(project: Project, baseDir: string) {
+  const { issues, fonts, images, swatch } = await loadResources(project, baseDir)
+  function surface() {
+    const ctx = createCanvas(project.width, project.height).getContext('2d')
+    ctx.lang = 'en'
+    return ctx
+  }
+  const surfaces = [surface()]
+  const typeset = createTypesetter(fonts)
+  const viewport = { x: 0, y: 0, width: project.width, height: project.height }
+
+  function draw(frame: number, videos?: Map<string, Source>, inspect = false) {
+    if (!Number.isInteger(frame) || frame < 0 || frame >= project.duration) {
+      throw new RangeError(`Frame ${frame} is outside [0, ${project.duration})`)
+    }
+    if (!inspect && issues.length) throw new Error(issues[0].message)
+    const bounds: Bounds[] = []
+    const diagnostics = [...issues]
+    const unresolved: Box[] = []
+    const root = surfaces[0]
+    root.clearRect(0, 0, project.width, project.height)
+    root.fillStyle = project.background ?? '#000'
+    root.fillRect(0, 0, project.width, project.height)
+
+    function paint(layer: Layer, parentTime: number, parentWidth: number, parentHeight: number,
+      clip: Box, depth = 0, inheritedOpacity = 1) {
+      const t = parentTime - (layer.start ?? 0)
+      if (t < 0 || t >= (layer.duration ?? Infinity)) return
+      const alpha = Math.min(1, sample(layer.opacity, t, 1))
+      const scale = sample(layer.scale, t, 1)
+      if (alpha <= 0 || scale === 0) return
+      const width = layer.width === undefined ? undefined : sample(layer.width, t)
+      const fontSize = layer.type === 'text' ? sample(layer.fontSize, t, 32) : 0
+      if (layer.type === 'text' && fontSize <= 0) return
+
+      const ctx = surfaces[depth]
+      ctx.save()
+      try {
+        const layout = layer.type === 'text' ? typeset(ctx, layer, fontSize, width) : undefined
+        const w = width ?? layout?.width ?? parentWidth
+        const h = sample(layer.height, t, layout?.height ?? parentHeight)
+        if (w <= 0 || h <= 0) return
+        const angle = sample(layer.rotation, t)
+        ctx.translate(sample(layer.x, t), sample(layer.y, t))
+        if (angle || scale !== 1) {
+          ctx.translate(w / 2, h / 2)
+          ctx.rotate(angle * Math.PI / 180)
+          ctx.scale(scale, scale)
+          ctx.translate(-w / 2, -h / 2)
+        }
+        if (alpha < 1) ctx.globalAlpha = alpha
+        const opacity = inheritedOpacity * alpha
+
+        if (inspect) {
+          const { id, type } = layer
+          const box = screenBox(ctx, w, h)
+          const visible = intersection(box, clip)
+          bounds.push({ id, type, ...box, opacity, text: layer.type === 'text' ? layer.text : undefined })
+          function warn(code: string, message: string) {
+            diagnostics.push({ severity: 'warning', id, frame, code, message })
+          }
+          if (!visible.width || !visible.height) warn('offscreen', 'Layer is outside its visible area')
+          if (layer.type === 'group' && layer.clip) clip = visible
+          if (layer.type === 'video' && !videos?.has(id)) unresolved.push(visible)
+          if (layer.type === 'text' && layout) {
+            const space = w - layout.width
+            const left = layer.align === 'center' ? space / 2 : layer.align === 'right' ? space : 0
+            const textBox = screenBox(ctx, layout.width, layout.height, left)
+            const textArea = intersection(textBox, clip)
+            if (layout.width > w + 0.01 || layout.height > h + 0.01) {
+              warn('text-overflow', `Text needs ${Math.ceil(layout.width)} × ${Math.ceil(layout.height)} px`)
+            } else if (visible.width && visible.height &&
+              (textBox.width - textArea.width > 0.5 || textBox.height - textArea.height > 0.5)) {
+              warn('text-overflow', 'Text extends past the frame or a clipping group')
+            }
+            if (textArea.width && textArea.height && !unresolved.some(video => {
+              const overlap = intersection(textArea, video)
+              return overlap.width && overlap.height
+            })) {
+              const ratio = contrast(ctx, swatch, textArea, layer.color ?? '#fff')
+              if (ratio < (fontSize >= 24 ? 3 : 4.5)) warn('low-contrast', `Sampled text contrast is ${ratio.toFixed(2)}:1`)
+            }
+          }
+        }
+
+        switch (layer.type) {
+          case 'group':
+            if (layer.clip) {
+              ctx.beginPath()
+              ctx.rect(0, 0, w, h)
+              ctx.clip()
+            }
+            if (alpha === 1) {
+              for (const child of layer.children) paint(child, t, w, h, clip, depth, opacity)
+            } else {
+              // Fade the complete group once. Fading each child individually
+              // lets covered layers show through during a crossfade.
+              const buffer = surfaces[depth + 1] ??= surface()
+              buffer.resetTransform()
+              buffer.clearRect(0, 0, project.width, project.height)
+              buffer.setTransform(ctx.getTransform())
+              for (const child of layer.children) paint(child, t, w, h, clip, depth + 1, opacity)
+              ctx.resetTransform()
+              ctx.drawImage(buffer.canvas, 0, 0)
+            }
+            break
+          case 'rect':
+          case 'ellipse':
+            shape(ctx, layer, w, h, t)
+            break
+          case 'text': {
+            const { lines, lineHeight } = layout!
+            const x = layer.align === 'center' ? w / 2 : layer.align === 'right' ? w : 0
+            ctx.fillStyle = layer.color ?? '#fff'
+            for (const [i, line] of lines.entries()) {
+              ctx.direction = line.direction
+              ctx.fillText(line.text, x, (i + 0.5) * lineHeight)
+            }
+            break
+          }
+          case 'image':
+          case 'video': {
+            const src = layer.type === 'image' ? images.get(layer.src) : videos?.get(layer.id)
+            if (src) picture(ctx, src, layer.fit, w, h)
+            else if (!inspect) throw new Error(`Missing ${layer.type} frame for "${layer.id}" at frame ${frame}`)
+            break
+          }
+        }
+      } finally {
+        ctx.restore()
+      }
+    }
+
+    for (const layer of project.layers) paint(layer, frame, project.width, project.height, viewport)
+    return { canvas: root.canvas, bounds, issues: diagnostics }
+  }
+
+  return { draw, issues }
+}
