@@ -1,5 +1,5 @@
 import type { SKRSContext2D } from '@napi-rs/canvas'
-import { sample } from './time.js'
+import { sample as sampleTS } from './time.js'
 import type { Fill, Mesh } from './types.js'
 
 type Point = [x: number, y: number, z: number]
@@ -147,7 +147,7 @@ function shade(paint: Paint, amount: number): Fill {
 
 /** Project the visible faces into the layer box. Convex solids need no depth
  * sort: once the back faces are gone, the rest cannot overlap. */
-export function projectMesh(layer: Mesh, solid: Solid, w: number, h: number, time: number) {
+export function projectMesh(layer: Mesh, solid: Solid, w: number, h: number, time: number, sample = sampleTS) {
   const depth = Math.max(0, sample(layer.depth, time, Math.min(w, h)))
   // Keep the camera outside the solid at every angle.
   const camera = Math.max(sample(layer.perspective, time, 3 * Math.max(w, h, depth)), 0.625 * Math.hypot(w, h, depth))

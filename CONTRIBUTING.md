@@ -25,6 +25,11 @@ The [optional x64 comparison module](docs/compare.md#optional-c-accelerator)
 builds separately with `npm run build:native`. When changing it, test the
 normal and accelerated paths against the same scenes and thresholds.
 
+For [native rendering](docs/acceleration.md), keep ordinary installs
+compiler-free. Exercise unavailable-module behavior as well as the built
+path. Compare the actual decoded frames, including through holds, trims
+and failed renders. Keep build products and shared libraries out of Git.
+
 ## Where to start
 
 - For an authoring change, update the types, schema, loader and JSX runtime

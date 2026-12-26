@@ -7,19 +7,20 @@ import { parseArgs } from 'node:util'
 import { loadProject, ProjectError, walk } from './load.js'
 import { parseFrame } from './time.js'
 import { outputProject } from './output.js'
+import { enableNative, nativeStatus } from './native.js'
 
 const help = `vanta <command> <project.json | project.ts | project.tsx>
 
   render    -o movie.mp4|.webm|.mov [--workers N] [--crf 18] [--preset veryfast] [--mute]
             [--draft | --scale 2 | --height 2160] [--fps 60] [--from 0 --to 2s]
-            [--quality standard|high|studio] [--encoder nvenc]
+            [--quality standard|high|studio] [--encoder nvenc] [--native]
             [--cache dir [--jobs N] [--chunk frames] [--part 1/3 | --join]]
-  batch     <variants.json> -o dir [--dry-run] [--cache dir] [--workers 1]
+  batch     <variants.json> -o dir [--dry-run] [--cache dir] [--workers 1] [--native]
   check     [--strict] [--media] [--at frame|seconds]  Report problems, exit 1 on errors
-  inspect   --at 2.5s                        List layers and bounds
-  still     --at 42 -o frame.png             Export a single frame
-  sheet     -o sheet.png [--count 9]         Make a contact sheet
-  strip     --at 42 -o frames.png [--count 9] Draw consecutive frames
+  inspect   --at 2.5s [--native]                 List layers and bounds
+  still     --at 42 -o frame.png [--native]      Export a single frame
+  sheet     -o sheet.png [--count 9] [--native]  Make a contact sheet
+  strip     --at 42 -o frames.png [--count 9] [--native] Draw consecutive frames
   motion    <video.mp4> [--loop]             Analyze changes in a finished video
   diff      <other-project>                  Compare two compositions
   compare   <other-project> [--at 12] [-o diff.png] [--threshold 8] [--strict]
@@ -27,6 +28,7 @@ const help = `vanta <command> <project.json | project.ts | project.tsx>
   preview   [--port 4100]                    Start a loopback preview
   mcp       [--root dir]                     Serve local JSON tools on stdio
   skill     [--install .agents/skills]        Read or install the embedded skill
+  native    List available local acceleration modules
 
 Frames start at zero. CLI results and errors are JSON. Only open trusted code.`
 
@@ -73,7 +75,7 @@ async function main() {
       cache: string, chunk: string, part: string, join: flag,
       strict: flag, loop: flag, at: string, count: string, port: string, root: string,
       'dry-run': flag, threshold: string, install: string,
-      draft: flag, encoder: string, quality: string, jobs: string,
+      draft: flag, encoder: string, quality: string, jobs: string, native: flag,
       scale: string, height: string, fps: string, from: string, to: string, media: flag,
     },
   })
@@ -81,17 +83,22 @@ async function main() {
   if (values.help || !command || command === 'help') return console.log(help)
   const allowed: Record<string, string[]> = {
     render: ['output', 'workers', 'crf', 'preset', 'mute', 'cache', 'part', 'chunk', 'join', 'draft', 'encoder',
-      'quality', 'jobs', 'scale', 'height', 'fps', 'from', 'to'],
-    check: ['strict', 'at', 'media'], inspect: ['at', 'scale', 'height'], still: ['at', 'output', 'scale', 'height'],
+      'quality', 'jobs', 'scale', 'height', 'fps', 'from', 'to', 'native'],
+    check: ['strict', 'at', 'media'], inspect: ['at', 'scale', 'height', 'native'], still: ['at', 'output', 'scale', 'height', 'native'],
     compile: ['output', 'scale', 'height', 'fps'],
-    sheet: ['count', 'output'], strip: ['at', 'count', 'output'], diff: [], motion: ['loop'],
-    mcp: ['root'], preview: ['port'], skill: ['install'],
-    batch: ['output', 'cache', 'workers', 'dry-run'], compare: ['output', 'strict', 'threshold', 'at'],
+    sheet: ['count', 'output', 'native'], strip: ['at', 'count', 'output', 'native'], diff: [], motion: ['loop'],
+    mcp: ['root'], preview: ['port'], skill: ['install'], native: [],
+    batch: ['output', 'cache', 'workers', 'dry-run', 'native'], compare: ['output', 'strict', 'threshold', 'at'],
   }
   if (!Object.hasOwn(allowed, command)) throw new Error(`Unknown command "${command}". Try vanta --help`)
   for (const name of Object.keys(values)) {
     if (!allowed[command].includes(name)) throw new Error(`Unexpected option --${name} for ${command}`)
   }
+  if (command === 'native') {
+    if (input) throw new Error('Use vanta native without a project')
+    return send(nativeStatus())
+  }
+  if (values.native) enableNative()
   if (command === 'mcp') {
     if (input) throw new Error('Use --root to select the MCP project directory')
     const { serve } = await import('./mcp.js')
@@ -148,9 +155,10 @@ async function main() {
   if (command === 'batch') {
     if (!values.output) throw new Error('Specify an output directory with -o')
     const { batch } = await import('./batch.js')
-    return send(await batch(project, base, second, values.output, {
+    const result = await batch(project, base, second, values.output, {
       cache: values.cache, workers: number(values.workers), dryRun: values['dry-run'],
-    }))
+    })
+    return send(values.native ? { ...result, native: nativeStatus() } : result)
   }
   if (command === 'render') {
     const started = performance.now()
@@ -182,6 +190,7 @@ async function main() {
       await renderRange(project, base, dest!, { ...options, encoder, quality, start, end })
     }
     return send({ output: dest, width: project.width, height: project.height, fps, frames: end - start, segments,
+      ...(values.native && { native: nativeStatus() }),
       elapsedMs: Math.round(performance.now() - started) })
   }
   if (command === 'compile') {
@@ -213,7 +222,10 @@ async function main() {
       if (report.errors || (values.strict && report.warnings)) process.exitCode = 1
       return
     }
-    case 'inspect': return send(await inspect(project, base, at ?? 0))
+    case 'inspect': {
+      const result = await inspect(project, base, at ?? 0)
+      return send(values.native ? { ...result, native: nativeStatus() } : result)
+    }
     case 'diff': {
       file = resolve(second)
       return send(diff(project, await loadProject(file)))
@@ -238,7 +250,7 @@ async function main() {
       const image = command === 'still' ? await still(project, base, at ?? 0)
         : await sheet(project, base, number(values.count), command === 'strip' ? at ?? 0 : undefined)
       await save(dest, image)
-      return send({ output: dest, bytes: image.length })
+      return send({ output: dest, bytes: image.length, ...(values.native && { native: nativeStatus() }) })
     }
   }
 }

@@ -7,6 +7,9 @@ import { Worker } from 'node:worker_threads'
 import type { Canvas } from '@napi-rs/canvas'
 import { prepare } from './draw.js'
 import { ffmpeg } from './ffmpeg.js'
+import { encodeNative, type FrameBlock } from './native-encode.js'
+import { prepareGpu } from './gpu.js'
+import { recordNative } from './native.js'
 import { activeClips, audioMix, videoStream } from './media.js'
 import { frameRuns, holds, timeline, type FrameRun } from './timeline.js'
 import type { Project } from './types.js'
@@ -137,6 +140,16 @@ function transfers(project: Project, start: number, end: number, format: string,
 
 async function* pixels(project: Project, baseDir: string, start: number, end: number,
   count: number, runs: Generator<FrameRun>, alpha: boolean) {
+  const gpu = prepareGpu(project, start, end)
+  if (gpu) {
+    recordNative('gpu')
+    try {
+      for (const { frame, repeat } of runs) yield { data: gpu.draw(frame), repeat }
+    } finally {
+      gpu.close()
+    }
+    return
+  }
   // Splitting a video stream between workers would require repeated seeks.
   if (count === 1 || activeClips(project, start, end).length) {
     const renderer = await loadRenderer(project, baseDir)
@@ -145,7 +158,7 @@ async function* pixels(project: Project, baseDir: string, start: number, end: nu
     for await (const videos of videoStream(project, baseDir, start, end)) {
       if (!run.done && frame === run.value.frame) {
         const buffer = frameBytes(renderer.draw(frame, videos).canvas, alpha)
-        for (let i = 0; i < run.value.repeat; i++) yield buffer
+        yield { data: buffer, repeat: run.value.repeat }
         run = runs.next()
       }
       frame++
@@ -156,7 +169,10 @@ async function* pixels(project: Project, baseDir: string, start: number, end: nu
   // One reusable frame per worker. A slot is returned only after the encoder
   // consumes its contents, so a slow first frame cannot grow a reorder queue.
   function schedule(worker: Worker, buffer: Buffer, run: FrameRun) {
-    const ready = once(worker, 'message').then(() => null, (error: Error) => error)
+    const ready = once(worker, 'message').then(([motion]) => {
+      if (motion) recordNative('motion')
+      return null
+    }, (error: Error) => error)
     worker.postMessage(run.frame)
     return { worker, buffer, ready, repeat: run.repeat }
   }
@@ -178,7 +194,7 @@ async function* pixels(project: Project, baseDir: string, start: number, end: nu
       const slot = slots.shift()!
       const error = await slot.ready
       if (error) throw error
-      for (let i = 0; i < slot.repeat; i++) yield slot.buffer
+      yield { data: slot.buffer, repeat: slot.repeat }
       const run = runs.next()
       if (!run.done) slots.push(schedule(slot.worker, slot.buffer, run.value))
     }
@@ -187,7 +203,7 @@ async function* pixels(project: Project, baseDir: string, start: number, end: nu
   }
 }
 
-async function encode(outputPath: string, args: string[], frames?: AsyncIterable<Buffer>) {
+async function encode(outputPath: string, args: string[], frames?: AsyncIterable<FrameBlock>) {
   const dir = dirname(outputPath)
   await mkdir(dir, { recursive: true })
   const ext = extname(outputPath).toLowerCase()
@@ -196,11 +212,13 @@ async function encode(outputPath: string, args: string[], frames?: AsyncIterable
   const { child, done } = ffmpeg([...args, ...flags, temp])
   try {
     if (frames) {
-      for await (const frame of frames) {
+      for await (const { data, repeat } of frames) {
         // Both canvas.data() and the worker slots are borrowed memory.
-        await new Promise<void>((resolve, reject) => {
-          child.stdin.write(frame, error => error ? reject(error) : resolve())
-        })
+        for (let i = 0; i < repeat; i++) {
+          await new Promise<void>((resolve, reject) => {
+            child.stdin.write(data, error => error ? reject(error) : resolve())
+          })
+        }
       }
     }
     child.stdin.end()
@@ -234,6 +252,11 @@ export async function renderRange(project: Project, baseDir: string, outputPath:
   const workers = options.workers ?? workerCount(project, start, end)
   if (!Number.isInteger(workers) || workers < 1 || workers > 32) throw new RangeError('Expected 1 to 32 workers')
   if (!alpha && (project.width % 2 || project.height % 2)) throw new RangeError('MP4 requires even width and height')
+  if (process.env.VANTA_NATIVE_ENCODE === '1' && extname(outputPath).toLowerCase() === '.mp4') {
+    const blocks = pixels(project, baseDir, start, end, Math.min(workers, end - start), frameRuns(project, start, end), false)
+    const mix = inputs.length ? (temp: string) => muxAudio(project, baseDir, temp, outputPath, options) : undefined
+    if (await encodeNative(project, outputPath, options.quality ?? 'standard', video, blocks, mix)) return
+  }
   const graded = options.quality === 'high' || options.quality === 'studio'
   const { runs, filter } = transfers(project, start, end, format, graded)
   const color = graded ? ['-color_primaries', 'bt709', '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'] : []

@@ -35,7 +35,7 @@ You'll need **Node.js 22.18+** and **FFmpeg** with `libx264`. Put `ffmpeg` and
 three-second knot below.
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.5.1/zgr2575-vanta-0.5.1.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.6.0/zgr2575-vanta-0.6.0.tgz
 npx vanta render node_modules/@zgr2575/vanta/examples/filaments.ts -o knot.mp4
 ```
 
@@ -76,6 +76,16 @@ You supply the agent and any media tools it needs.
 - **Ship more versions** with [batch overrides](docs/batch.md), [cached renders](docs/segments.md) and [4K or transparent exports](docs/formats.md).
 
 ## Render times
+
+**Try [native acceleration](docs/acceleration.md)** for dense motion
+graphics and video-heavy projects. Optional modules add Rust keyframe
+sampling, Windows GPU compositing and in-process FFmpeg decoding and
+encoding. Run `npx vanta native` to check what's installed.
+
+With those modules enabled, the [7,200-tile animation](examples/gpu.ts)
+exported in **0.52 s** instead of 1.29 s. The full *Switch* picture took
+**19.54 s** instead of 23.23 s. Both paths used the same NVIDIA encoder.
+[See the paired runs](bench#measure-native-render-acceleration).
 
 | Earlier H.264 tests | Vanta | Remotion |
 | --- | ---: | ---: |

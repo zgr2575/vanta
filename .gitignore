@@ -1,5 +1,9 @@
 node_modules/
 extras/native/build/
+extras/encoder/build/
+extras/decoder/build/
+extras/motion/build/
+extras/gpu/build/
 dist/
 .vanta/
 out/

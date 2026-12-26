@@ -5,6 +5,8 @@ import { extname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { createCanvas, type Canvas, type Image, type ImageData } from '@napi-rs/canvas'
 import { ffmpeg } from './ffmpeg.js'
+import { openNativeVideo, videoFilter } from './native-decode.js'
+import { recordNative } from './native.js'
 import { timeline } from './timeline.js'
 import { sample } from './time.js'
 import type { Layer, Picture, Project, Scalar, Track } from './types.js'
@@ -105,15 +107,16 @@ async function decoder(file: string) {
 
 // PAM carries the post-rotation dimensions without temporary files or PNG compression.
 async function* decode(file: string, seek: number, count: number, fps: number, filter: string, offsets?: number[]) {
+  const native = await openNativeVideo(file, seek, count, fps, filter, offsets)
+  if (native) {
+    recordNative('decoder')
+    return yield* native
+  }
   const codec = await decoder(file)
-  // Drop the unsampled frames *after* the same fps conversion as a full export.
-  // Passthrough keeps the muxer from filling these gaps with repeated frames.
-  const select = offsets && offsets.length !== count
-    ? `,trim=end_frame=${offsets.at(-1)! + 1},select='${offsets.map(n => `eq(n,${n})`).join('+')}'` : ''
   const { child, done } = ffmpeg([
     ...codec, '-threads', '2', '-filter_threads', '2', '-protocol_whitelist', 'file',
     '-ss', String(seek), '-noaccurate_seek', '-i', file, '-map', '0:v:0',
-    '-vf', `tpad=stop_mode=clone:stop=-1,fps=${fps}:start_time=0:round=up${select}${filter}`,
+    '-vf', videoFilter(count, fps, filter, offsets),
     '-frames:v', String(offsets?.length ?? count), '-fps_mode', 'passthrough',
     '-pix_fmt', 'rgba', '-c:v', 'pam', '-threads:v', '1',
     '-f', 'image2pipe', 'pipe:1',

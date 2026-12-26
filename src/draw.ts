@@ -1,7 +1,9 @@
 import { createCanvas, Path2D, PathOp } from '@napi-rs/canvas'
 import type { Canvas, Image, SKRSContext2D } from '@napi-rs/canvas'
 import { loadResources, type Geometry } from './draw-resources.js'
-import { sample } from './time.js'
+import { sample as sampleTS } from './time.js'
+import { motionSampler, nativeMotionAvailable } from './native-motion.js'
+import { nativeFallback, recordNative } from './native.js'
 import { createTypesetter } from './typography.js'
 import { displayList } from './display-list.js'
 import { walk } from './load.js'
@@ -68,7 +70,7 @@ function setShadow(ctx: SKRSContext2D, shadow: Shadow) {
   ctx.shadowBlur = shadow.blur ?? 0
 }
 
-function vector(ctx: SKRSContext2D, layer: Path, source: Geometry, w: number, h: number, time: number) {
+function vector(ctx: SKRSContext2D, layer: Path, source: Geometry, w: number, h: number, time: number, sample: typeof sampleTS) {
   let path = source.path
   if (w !== source.width || h !== source.height) {
     path = new Path2D()
@@ -89,8 +91,8 @@ function vector(ctx: SKRSContext2D, layer: Path, source: Geometry, w: number, h:
   ctx.stroke(progress < 1 ? new Path2D(path).trim(0, progress) : path)
 }
 
-function mesh(ctx: SKRSContext2D, layer: Mesh, solid: Solid, w: number, h: number, time: number) {
-  const faces = projectMesh(layer, solid, w, h, time)
+function mesh(ctx: SKRSContext2D, layer: Mesh, solid: Solid, w: number, h: number, time: number, sample: typeof sampleTS) {
+  const faces = projectMesh(layer, solid, w, h, time, sample)
   function outline(points: [number, number][]) {
     for (const [i, [x, y]] of points.entries()) i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
     ctx.closePath()
@@ -119,7 +121,7 @@ function mesh(ctx: SKRSContext2D, layer: Mesh, solid: Solid, w: number, h: numbe
   ctx.stroke()
 }
 
-function shape(ctx: SKRSContext2D, layer: Shape, w: number, h: number, time: number) {
+function shape(ctx: SKRSContext2D, layer: Shape, w: number, h: number, time: number, sample: typeof sampleTS) {
   ctx.fillStyle = paintStyle(ctx, layer.fill, w, h)
   const radius = Math.max(0, Math.min(w / 2, h / 2, sample(layer.radius, time)))
   if (layer.type === 'rect' && !radius && !layer.stroke) {
@@ -196,6 +198,12 @@ export async function prepare(project: Project, baseDir: string) {
     return ctx
   }
   const surfaces = [surface()]
+  const motion = motionSampler(project)
+  if (motion) recordNative('motion')
+  else if (process.env.VANTA_NATIVE_MOTION === '1' && nativeMotionAvailable()) {
+    nativeFallback('motion', 'keyframe workload outside the Rust batch limits')
+  }
+  const sample = motion?.sample ?? sampleTS
   const typeset = createTypesetter(fonts)
   // Keep at most 48 MiB of extra backing stores, even when a long project
   // contains hundreds of distinct sections.
@@ -209,6 +217,7 @@ export async function prepare(project: Project, baseDir: string) {
       throw new RangeError(`Frame ${frame} is outside [0, ${project.duration})`)
     }
     if (!inspect && issues.length) throw new Error(issues[0].message)
+    motion?.beginFrame(frame)
     const bounds: Bounds[] = []
     const diagnostics = [...issues]
     const unresolved: Box[] = []
@@ -376,16 +385,16 @@ export async function prepare(project: Project, baseDir: string) {
           case 'rect':
           case 'ellipse':
             if (layer.shadow) setShadow(ctx, layer.shadow)
-            shape(ctx, layer, w, h, t)
+            shape(ctx, layer, w, h, t, sample)
             break
           case 'path':
             if (layer.shadow) setShadow(ctx, layer.shadow)
-            vector(ctx, layer, geometry!, w, h, t)
+            vector(ctx, layer, geometry!, w, h, t, sample)
             break
           case 'mesh':
-            if (alpha === 1) mesh(ctx, layer, solid!, w, h, t)
+            if (alpha === 1) mesh(ctx, layer, solid!, w, h, t, sample)
             else {
-              isolate(buffer => mesh(buffer, layer, solid!, w, h, t))
+              isolate(buffer => mesh(buffer, layer, solid!, w, h, t, sample))
               ctx.drawImage(surfaces[depth + 1].canvas, 0, 0)
             }
             break
@@ -416,5 +425,5 @@ export async function prepare(project: Project, baseDir: string) {
     return { canvas: root.canvas, bounds, issues: diagnostics }
   }
 
-  return { draw, issues }
+  return { draw, issues, nativeMotion: !!motion }
 }

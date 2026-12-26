@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { findCli, loadJson, reviewApi } from './review.mjs'
 
-const usage = 'node finish.mjs board.json scene.json --out <fresh dir> [--score score.json | --silent] [--height N] [--fps N] [--poster frame] [--encoder x264|nvenc]'
+const usage = 'node finish.mjs board.json scene.json --out <fresh dir> [--score score.json | --silent] [--height N] [--fps N] [--poster frame] [--encoder x264|nvenc] [--native]'
 const read = file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -65,7 +65,7 @@ function loadScore(path, board) {
 async function main() {
   const string = { type: 'string' }, flag = { type: 'boolean' }
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-    out: string, score: string, silent: flag, height: string, fps: string, encoder: string, poster: string, help: flag,
+    out: string, score: string, silent: flag, height: string, fps: string, encoder: string, poster: string, help: flag, native: flag,
   } })
   if (values.help) return console.log(usage)
   if (!values.out || positionals.length !== 2 || (values.score !== undefined && (!values.score || values.silent))) throw new Error(usage)
@@ -87,6 +87,7 @@ async function main() {
     throw new Error('Provide --score, include project audio, or explicitly choose --silent')
   }
   const reviewed = await approved(api, board, file, scene, project)
+  if (values.native) api.enableNative()
   const out = resolve(values.out)
   mkdirSync(dirname(out), { recursive: true })
   mkdirSync(out)
@@ -102,7 +103,8 @@ async function main() {
   const options = ['height', 'fps', 'poster'].flatMap(k => values[k] === undefined ? [] : ['--' + k, values[k]])
   if (values.silent) options.push('--silent')
   const delivery = helper('delivery.mjs', board, movie, '--out', join(out, 'review'), ...options)
-  console.log(JSON.stringify({ stage: 'watch', movie, reviewed, ...delivery }))
+  console.log(JSON.stringify({ stage: 'watch', movie, reviewed, ...delivery,
+    ...(values.native && { native: api.nativeStatus() }) }))
 }
 
 try { await main() }

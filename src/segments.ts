@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
+import { nativeCacheKey } from './native.js'
 import type { Layer, Project } from './types.js'
 
 export interface SegmentOptions {
@@ -56,7 +57,8 @@ export function cacheSettings(options: SegmentOptions) {
   }
   if (!['standard', 'high', 'studio'].includes(quality)) throw new RangeError('Expected --quality standard, high or studio')
   const crf = options.crf ?? { standard: 18, high: 15, studio: 12 }[quality]
-  return { quality, crf, preset }
+  const native = nativeCacheKey()
+  return { quality, crf, preset, ...(native && { native }) }
 }
 
 function jobLimit(project: Project, { jobs, workers = 1, join }: SegmentOptions) {

@@ -114,3 +114,42 @@ In the [same machine's comparison runs](parallel-samples.json), the C++
 path took 155 ms against 347 ms for the dense four-frame 4K case. The
 translucent threshold case fell back to Skia and took 199 ms against
 180 ms. Check the change pattern that matters to your project.
+
+## Measure native render acceleration
+
+Build the relevant [optional modules](../docs/acceleration.md) first. Then
+run these commands from the root of the checkout.
+
+```sh
+node bench/acceleration.mjs examples/gpu.ts --encoder nvenc
+node bench/acceleration.mjs film.json --encoder nvenc --from 692 --to 752
+node bench/acceleration.mjs film.json --encoder nvenc
+```
+
+Substitute your own local project and range. Omit `--encoder nvenc` for
+CPU encoding. Both paths use the same high-quality profile, encoder and
+resolution. Each run starts a fresh CLI process. The timer includes process
+startup, project loading and writing the MP4. It excludes the audio mix and
+verification. No segment cache is used.
+
+The [runner](acceleration.mjs) discards a warmup per path, then alternates
+the order of three timed pairs. It records which modules ran and stops
+if frame counts, playback rate, dimensions, pixel format, color matrix,
+duration or decoded frame hashes differ. Container hashes can differ
+between FFmpeg builds even for identical pictures.
+
+On Windows 11, Core i9-14900K and RTX 5060 Ti, the following runs used
+NVENC on both sides at 30 fps. The GPU example used Direct3D 11 and
+direct encoding. The two film tests used direct decoding and encoding
+with Skia for drawing. [Timings, versions and decoded hashes](acceleration-samples.json)
+
+| Project | Standard pipeline | With `--native` |
+| --- | ---: | ---: |
+| [7,200 moving tiles](../examples/gpu.ts), 90 frames at 720p | 1.294 s | 0.518 s |
+| [Switch](../docs/switch.md) city grid, 60 frames at 1080p | 2.011 s | 1.764 s |
+| Switch, all 1,320 frames at 1080p | 23.232 s | 19.536 s |
+
+Compare within a row. These are fresh measurements, independent of the
+earlier parallel reader tests. Short scenes can spend more time setting up
+hardware than they save. The [Rust sampling benchmark](../docs/native-motion.md)
+measures animation evaluation in isolation.

@@ -17,6 +17,9 @@ node "$SKILL/scripts/finish.mjs" board.json film.json --score sound/score.json -
   `--poster 120` select output height, a whole frame-rate multiple, NVIDIA
   encoding and the poster's frame in the original storyboard. The default
   is high-quality CPU H.264 at the design size and frame rate.
+- If `vanta native` lists locally built modules, try `--native` on the
+  export. Check `native.used` and compare the actual output. The encoder
+  flag is independent. Keep ordinary rendering available for portability.
 - Finishing checks section approvals, the last frozen scene and the actual
   pixels of earlier approved stills against the assembled timeline. Keep
   review reports in place. Use the [revision procedure](sections.md#evidence-and-revisions)

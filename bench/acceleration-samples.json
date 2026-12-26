@@ -1,0 +1,232 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "node": "v24.14.0",
+    "platform": "win32 10.0.26200",
+    "ffmpeg": "8.1-essentials_build-www.gyan.dev",
+    "sharedFFmpeg": "n8.1.4-49-gaa9f7a5289-20261226"
+  },
+  "method": "Fresh CLI launches. One warmup per mode followed by three alternating pairs. NVENC, high quality, audio disabled, no segment cache. Each pair checked by decoding the entire video. Milliseconds exclude verification.",
+  "scenes": [
+    {
+      "project": "examples/gpu.ts",
+      "options": [
+        "--encoder",
+        "nvenc"
+      ],
+      "modules": [
+        "encoder",
+        "gpu"
+      ],
+      "video": {
+        "width": 1280,
+        "height": 720,
+        "pix_fmt": "yuv420p",
+        "color_space": "bt709",
+        "avg_frame_rate": "30/1",
+        "duration": "3.000000",
+        "nb_frames": "90"
+      },
+      "decodedSha256": "SHA256=b7719d28a7914551f9284f5064231700fb5826f3b803e932c03d427ffdb1a6a0",
+      "timings": [
+        {
+          "round": 0,
+          "mode": "portable",
+          "ms": 1314.03
+        },
+        {
+          "round": 0,
+          "mode": "native",
+          "ms": 536.39
+        },
+        {
+          "round": 1,
+          "mode": "native",
+          "ms": 517.65
+        },
+        {
+          "round": 1,
+          "mode": "portable",
+          "ms": 1314.84
+        },
+        {
+          "round": 2,
+          "mode": "portable",
+          "ms": 1278.72
+        },
+        {
+          "round": 2,
+          "mode": "native",
+          "ms": 518.32
+        },
+        {
+          "round": 3,
+          "mode": "native",
+          "ms": 540.1
+        },
+        {
+          "round": 3,
+          "mode": "portable",
+          "ms": 1293.65
+        }
+      ],
+      "medianMs": {
+        "portable": 1293.6532000000007,
+        "native": 518.3248999999996
+      },
+      "speedup": 2.4958
+    },
+    {
+      "project": "Switch, frames 692–751",
+      "options": [
+        "--encoder",
+        "nvenc",
+        "--from",
+        "692",
+        "--to",
+        "752"
+      ],
+      "modules": [
+        "decoder",
+        "encoder"
+      ],
+      "video": {
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "color_space": "bt709",
+        "avg_frame_rate": "30/1",
+        "duration": "2.000000",
+        "nb_frames": "60"
+      },
+      "decodedSha256": "SHA256=b5cd621cca245faddc63d4412d9c3f54237c5e1c560ae32a134bcc2dbdabb255",
+      "timings": [
+        {
+          "round": 0,
+          "mode": "portable",
+          "ms": 1991.97
+        },
+        {
+          "round": 0,
+          "mode": "native",
+          "ms": 1769.18
+        },
+        {
+          "round": 1,
+          "mode": "native",
+          "ms": 1775.8
+        },
+        {
+          "round": 1,
+          "mode": "portable",
+          "ms": 2014.94
+        },
+        {
+          "round": 2,
+          "mode": "portable",
+          "ms": 2001.62
+        },
+        {
+          "round": 2,
+          "mode": "native",
+          "ms": 1764.36
+        },
+        {
+          "round": 3,
+          "mode": "native",
+          "ms": 1759.29
+        },
+        {
+          "round": 3,
+          "mode": "portable",
+          "ms": 2010.84
+        }
+      ],
+      "medianMs": {
+        "portable": 2010.8431999999993,
+        "native": 1764.3567999999996
+      },
+      "speedup": 1.1397
+    },
+    {
+      "project": "Switch, complete film",
+      "options": [
+        "--encoder",
+        "nvenc"
+      ],
+      "modules": [
+        "decoder",
+        "encoder"
+      ],
+      "video": {
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "color_space": "bt709",
+        "avg_frame_rate": "30/1",
+        "duration": "44.000000",
+        "nb_frames": "1320"
+      },
+      "decodedSha256": "SHA256=83f38f4e758c2731b28d10301de13a491bdf7486285b176fb3d6f581d59bcf22",
+      "timings": [
+        {
+          "round": 0,
+          "mode": "portable",
+          "ms": 23152.74
+        },
+        {
+          "round": 0,
+          "mode": "native",
+          "ms": 19407.69
+        },
+        {
+          "round": 1,
+          "mode": "native",
+          "ms": 19536.15
+        },
+        {
+          "round": 1,
+          "mode": "portable",
+          "ms": 22789.39
+        },
+        {
+          "round": 2,
+          "mode": "portable",
+          "ms": 23232.06
+        },
+        {
+          "round": 2,
+          "mode": "native",
+          "ms": 19539.55
+        },
+        {
+          "round": 3,
+          "mode": "native",
+          "ms": 19377.52
+        },
+        {
+          "round": 3,
+          "mode": "portable",
+          "ms": 23446.9
+        }
+      ],
+      "medianMs": {
+        "portable": 23232.0631,
+        "native": 19536.149999999994
+      },
+      "speedup": 1.1892
+    }
+  ],
+  "motion": {
+    "method": "1,024 tracks over 180 frames, 11 warm runs. Rust times include setup. Measures only sampling.",
+    "denseMs": {
+      "typescript": 6.221,
+      "rust": 5.67
+    },
+    "sparseMs": {
+      "typescript": 7.86,
+      "rust": 5.424
+    }
+  }
+}

@@ -97,7 +97,7 @@ export async function serve(directory: string) {
     if (method === 'initialize') {
       send(id, {
         protocolVersion: versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
-        capabilities: { tools: {} }, serverInfo: { name: 'vanta', version: '0.5.1' },
+        capabilities: { tools: {} }, serverInfo: { name: 'vanta', version: '0.6.0' },
       })
     } else if (method === 'ping') send(id, {})
     else if (method === 'tools/list') send(id, { tools })
