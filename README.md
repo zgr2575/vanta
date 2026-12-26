@@ -35,7 +35,7 @@ You'll need **Node.js 22.18+** and **FFmpeg** with `libx264`. Put `ffmpeg` and
 three-second knot below.
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.5.0/zgr2575-vanta-0.5.0.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.5.1/zgr2575-vanta-0.5.1.tgz
 npx vanta render node_modules/@zgr2575/vanta/examples/filaments.ts -o knot.mp4
 ```
 
@@ -87,6 +87,9 @@ The logo figures are medians of three fresh CLI launches with Vanta 0.1.0
 and Remotion 4.0.551. The longer film used one timed export each after
 rehearsal. Startup weighs more on short jobs. [See the raw measurements
 and reproduce the tests](bench).
+
+Vanta reads independent video clips in parallel. For heavy visual regression
+tests on x64, you can [build the optional C++ pixel comparator](docs/compare.md#optional-c-accelerator).
 
 Vanta uses its own layer model. Existing Remotion projects require a port.
 See the [optional React adapter](extras/react) and [HTML workflow](extras/html).

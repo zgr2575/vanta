@@ -1,0 +1,510 @@
+{
+  "machine": {
+    "os": "Windows 11 10.0.26200",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "node": "v24.14.0",
+    "ffmpeg": "8.1"
+  },
+  "media": {
+    "scene": "Switch, original 1320-frame project",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "settings": "Fresh CLI process, NVENC high, no audio or segment cache. File hashing after timer. One warmup per build per case, then three rounds in alternating order.",
+    "base": "Vanta 0.5.0",
+    "new": "0.5.1 candidate, bounded parallel video reads",
+    "cases": {
+      "still": "frame 732",
+      "strip": "seven frames from 722",
+      "wall": "[692, 752), twelve clips",
+      "switch": "[0, 1320)"
+    },
+    "samples": [
+      {
+        "label": "still",
+        "key": "base",
+        "warmup": true,
+        "ms": 4610.36,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "new",
+        "warmup": true,
+        "ms": 1050.26,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "new",
+        "warmup": false,
+        "ms": 1061.39,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "base",
+        "warmup": false,
+        "ms": 4613.94,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "base",
+        "warmup": false,
+        "ms": 4622.09,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "new",
+        "warmup": false,
+        "ms": 1052.66,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "new",
+        "warmup": false,
+        "ms": 1049.35,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "still",
+        "key": "base",
+        "warmup": false,
+        "ms": 4600.6,
+        "hash": "59312f61d4226192aebf2e4073d4b3c95bfc7b4423feb151c91dfbb70e1b02b8"
+      },
+      {
+        "label": "strip",
+        "key": "base",
+        "warmup": true,
+        "ms": 4180.02,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "new",
+        "warmup": true,
+        "ms": 1003.36,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "new",
+        "warmup": false,
+        "ms": 998.72,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "base",
+        "warmup": false,
+        "ms": 4189.44,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "base",
+        "warmup": false,
+        "ms": 4175.85,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "new",
+        "warmup": false,
+        "ms": 1016.11,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "new",
+        "warmup": false,
+        "ms": 999.72,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "strip",
+        "key": "base",
+        "warmup": false,
+        "ms": 4162.01,
+        "hash": "1004043f0147fe741ae418545d1eec07edfde2a64735f9a7aa200e0731686480"
+      },
+      {
+        "label": "wall",
+        "key": "base",
+        "warmup": true,
+        "ms": 4604.11,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "new",
+        "warmup": true,
+        "ms": 1983.03,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "new",
+        "warmup": false,
+        "ms": 2013.2,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "base",
+        "warmup": false,
+        "ms": 4618.8,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "base",
+        "warmup": false,
+        "ms": 4619.83,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "new",
+        "warmup": false,
+        "ms": 1980.43,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "new",
+        "warmup": false,
+        "ms": 2030.19,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "wall",
+        "key": "base",
+        "warmup": false,
+        "ms": 4684.22,
+        "hash": "2a7710a07b00e0885e46af9ba5b4d24df153db65dabd9aa11f04906a79aa25bd"
+      },
+      {
+        "label": "switch",
+        "key": "base",
+        "warmup": true,
+        "ms": 37714.99,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "new",
+        "warmup": true,
+        "ms": 36554.62,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "new",
+        "warmup": false,
+        "ms": 36855.74,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "base",
+        "warmup": false,
+        "ms": 37989.2,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "base",
+        "warmup": false,
+        "ms": 38003.05,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "new",
+        "warmup": false,
+        "ms": 36708.17,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "new",
+        "warmup": false,
+        "ms": 36549.35,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      },
+      {
+        "label": "switch",
+        "key": "base",
+        "warmup": false,
+        "ms": 37655.05,
+        "hash": "97f6d5698fb9aab07a5e8f40ce57f8690645f3902c3e167e48b9885ba3e13b51"
+      }
+    ]
+  },
+  "compare": {
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "node": "v24.14.0",
+    "platform": "win32",
+    "duration": 4,
+    "trials": 5,
+    "results": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "change": "same",
+        "threshold": 0,
+        "portableMs": 13.7196,
+        "nativeMs": 15.6916,
+        "ratio": 0.8743,
+        "samples": {
+          "portable": [
+            13.9495,
+            12.3282,
+            12.1683,
+            15.1379,
+            13.7196
+          ],
+          "native": [
+            18.9284,
+            13.4528,
+            15.6916,
+            17.707,
+            14.0824
+          ]
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "change": "local",
+        "threshold": 0,
+        "portableMs": 19.1556,
+        "nativeMs": 17.7857,
+        "ratio": 1.077,
+        "samples": {
+          "portable": [
+            21.8008,
+            19.1556,
+            18.4843,
+            19.8002,
+            18.2051
+          ],
+          "native": [
+            16.8875,
+            16.6798,
+            23.035,
+            18.8767,
+            17.7857
+          ]
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "change": "dense",
+        "threshold": 0,
+        "portableMs": 47.1074,
+        "nativeMs": 16.6152,
+        "ratio": 2.8352,
+        "samples": {
+          "portable": [
+            44.345,
+            47.3253,
+            47.1074,
+            48.9612,
+            46.9517
+          ],
+          "native": [
+            16.6152,
+            20.0177,
+            13.4022,
+            18.7832,
+            13.8108
+          ]
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "change": "dense-threshold",
+        "threshold": 8,
+        "portableMs": 75.5125,
+        "nativeMs": 15.0726,
+        "ratio": 5.0099,
+        "samples": {
+          "portable": [
+            75.5125,
+            73.0077,
+            81.074,
+            73.1874,
+            75.9423
+          ],
+          "native": [
+            14.8891,
+            14.1404,
+            16.2913,
+            15.4777,
+            15.0726
+          ]
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "change": "alpha",
+        "threshold": 8,
+        "portableMs": 20.6187,
+        "nativeMs": 26.9557,
+        "ratio": 0.7649,
+        "samples": {
+          "portable": [
+            24.9978,
+            22.2026,
+            20.6187,
+            20.392,
+            19.543
+          ],
+          "native": [
+            27.5931,
+            26.9557,
+            32.0273,
+            24.6988,
+            22.9618
+          ]
+        }
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "change": "same",
+        "threshold": 0,
+        "portableMs": 82.1424,
+        "nativeMs": 85.7626,
+        "ratio": 0.9578,
+        "samples": {
+          "portable": [
+            80.5344,
+            79.2036,
+            83.801,
+            82.1424,
+            84.8037
+          ],
+          "native": [
+            85.7626,
+            78.3294,
+            73.1838,
+            89.6921,
+            88.3156
+          ]
+        }
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "change": "local",
+        "threshold": 0,
+        "portableMs": 176.668,
+        "nativeMs": 165.2471,
+        "ratio": 1.0691,
+        "samples": {
+          "portable": [
+            100.4277,
+            176.668,
+            188.0094,
+            178.5137,
+            173.4024
+          ],
+          "native": [
+            163.6879,
+            169.5328,
+            167.2983,
+            165.2471,
+            160.2306
+          ]
+        }
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "change": "dense",
+        "threshold": 0,
+        "portableMs": 347.0712,
+        "nativeMs": 155.1967,
+        "ratio": 2.2363,
+        "samples": {
+          "portable": [
+            345.3171,
+            347.0712,
+            357.0009,
+            343.2629,
+            353.4756
+          ],
+          "native": [
+            159.896,
+            164.1602,
+            148.9492,
+            155.1967,
+            150.6486
+          ]
+        }
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "change": "dense-threshold",
+        "threshold": 8,
+        "portableMs": 490.991,
+        "nativeMs": 159.0082,
+        "ratio": 3.0878,
+        "samples": {
+          "portable": [
+            479.1443,
+            490.7064,
+            514.218,
+            490.991,
+            492.2898
+          ],
+          "native": [
+            155.1337,
+            159.0082,
+            163.3973,
+            159.6873,
+            154.2268
+          ]
+        }
+      },
+      {
+        "width": 3840,
+        "height": 2160,
+        "change": "alpha",
+        "threshold": 8,
+        "portableMs": 180.0492,
+        "nativeMs": 198.9,
+        "ratio": 0.9052,
+        "samples": {
+          "portable": [
+            182.7125,
+            178.2769,
+            187.8944,
+            178.5192,
+            180.0492
+          ],
+          "native": [
+            196.0258,
+            197.664,
+            200.5151,
+            198.9,
+            200.9657
+          ]
+        }
+      }
+    ],
+    "settings": "bench/compare.mjs, milliseconds. Includes drawing. All outputs compared for equality in the timed workload after each timer stopped."
+  }
+}

@@ -62,3 +62,55 @@ bundle caches and extracted source frames can be reused. Vanta's optional
 segment cache stays off. Fixture generation and [verification](./verify.mjs)
 are outside the timer. Verification probes the MP4 and checks the first and
 last decoded frames for the expected title, bar positions and moving footage.
+
+## Compare two Vanta builds on your footage
+
+Run these commands from the repository root. Use a frozen JSON project with
+the media next to it. Pick a range where several clips are visible. The
+example below looks at frame 732 inside the interval from 692 through 751.
+
+```sh
+npm ci
+npm install --prefix out/baseline --no-save https://github.com/zgr2575/vanta/releases/download/v0.5.0/zgr2575-vanta-0.5.0.tgz
+node bench/media.mjs film.json --baseline out/baseline/node_modules/@zgr2575/vanta/dist/src/cli.js --from 692 --to 752 --at 732 --full
+```
+
+The [media runner](media.mjs) times a still, a strip, a selected range
+and optionally the entire movie. It starts a fresh CLI for every sample,
+warms each case once, then alternates build order over three measured
+rounds. MP4s use high quality, no audio and no segment cache. The default
+encoder is x264. Use `--encoder nvenc` for a separate NVIDIA run. Each
+case must produce identical file hashes across builds and repetitions.
+Results include the input hash, media module hashes and individual times.
+Keep results from single clips separate from those with parallel decoders.
+
+For [Switch](../docs/switch.md) we tested Vanta 0.5.0 and the parallel
+reader on Windows 11 with an i9-14900K, RTX 5060 Ti, Node 24.14 and FFmpeg
+8.1. These are three-run medians at 1080p30 with NVENC for the two MP4s.
+Every corresponding file was byte-identical. [Raw samples](parallel-samples.json)
+
+| Operation | 0.5.0 | Parallel reads |
+| --- | ---: | ---: |
+| Still of the 12-video grid | 4.61 s | 1.05 s |
+| Seven frames from the grid | 4.18 s | 1.00 s |
+| Grid export, 60 frames | 4.62 s | 2.01 s |
+| Complete picture, 1,320 frames | 37.99 s | 36.71 s |
+
+Most of the film has at most one active video. The larger win on the grid
+comes from starting several independent reads together. The size of that
+win depends on process startup, the clips, storage and available cores.
+
+## Time pixel comparisons
+
+Run `npm run build:native` on an x64 checkout, then
+`node bench/compare.mjs`. This [separate test](compare.mjs) measures the
+complete `compare()` operation on four animated frames, including drawing.
+It checks equal results with the C++ accelerator on and off. It reports
+five paired runs after warmup for each frame size and change pattern,
+including identical frames and a translucent fallback. It excludes the
+CLI, heatmap, video decoding and encoding. See [build requirements](../docs/compare.md#optional-c-accelerator).
+
+In the [same machine's comparison runs](parallel-samples.json), the C++
+path took 155 ms against 347 ms for the dense four-frame 4K case. The
+translucent threshold case fell back to Skia and took 199 ms against
+180 ms. Check the change pattern that matters to your project.
