@@ -1,4 +1,4 @@
-﻿import { realpath } from 'node:fs/promises'
+import { realpath } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { createInterface } from 'node:readline'
 import { compare } from './compare.js'
@@ -97,7 +97,7 @@ export async function serve(directory: string) {
     if (method === 'initialize') {
       send(id, {
         protocolVersion: versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
-        capabilities: { tools: {} }, serverInfo: { name: 'vanta', version: '0.2.0' },
+        capabilities: { tools: {} }, serverInfo: { name: 'vanta', version: '0.2.1' },
       })
     } else if (method === 'ping') send(id, {})
     else if (method === 'tools/list') send(id, { tools })

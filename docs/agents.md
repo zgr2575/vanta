@@ -22,6 +22,18 @@ A useful starting request is “Use Vanta to storyboard a six-second product
 demo. Show the input, the edit and the result. Build and review each section
 in order. Save the section evidence and tell me what changed after review.”
 
+For a SaaS explainer or launch you can just name the product and target
+duration. The agent follows the [campaign workflow](../skills/vanta/references/campaign.md),
+researches the product, collects UI references and chooses a story. The
+[capture helper](../skills/vanta/references/research.md) uses an optional
+local browser and Playwright Core for static public pages. Interactive or
+signed-in screens need an authorized browser session or supplied assets.
+The campaign board records a source, a proof section and its capture or
+a documented reason for reconstruction. The review tool checks that the
+planned file is scheduled at the proof frame. A reviewer still needs to
+inspect the picture and verify the claim. The creative workflow runs in
+your agent. Installing the skill does not start a model or a paid service.
+
 ## Connect the MCP server
 
 Run `vanta mcp --root /absolute/path/to/project` over stdio. Here is a sample

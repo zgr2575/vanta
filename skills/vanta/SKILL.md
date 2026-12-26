@@ -1,6 +1,6 @@
 ---
 name: vanta
-description: Storyboard, build, review and render video in Vanta using JSON, TypeScript or JSX. Use for original motion graphics, SaaS explainers, product demos, captions, data videos, video variants and repairs to Vanta timelines.
+description: Research, art-direct, storyboard, animate, score and review original videos in Vanta. Use for SaaS explainers, product launches, release announcements, feature demos, ads, social teasers, brand films, data videos, captions, variants and repairs.
 ---
 
 # Direct a video in Vanta
@@ -11,6 +11,48 @@ starting the next section. Review the complete export after assembly.**
 
 Use `vanta` or `node dist/src/cli.js` from a built checkout. Run commands at the
 project root. Set `$SKILL` to this skill's directory for the Node helpers.
+
+## A product name is enough to start
+
+For a SaaS explainer, promo, launch, update, teaser or ad, own the complete
+creative job. Match the assignment to [the viewer's decision](references/briefs.md).
+Follow [campaign](references/campaign.md) and
+[product research](references/research.md) **before boarding**. Do not wait for
+the requester to supply a tagline, concept, UI screenshots, music or a script.
+Read [formats](references/formats.md) for the specific kind of film requested.
+
+1. Identify the official product and find current evidence. Gather real
+   interface views and brand assets through authorized tools. When public
+   capture is supported, run the helper with a real URL you found.
+
+   ```sh
+   node "$SKILL/scripts/product.mjs" "$OFFICIAL_URL" --out refs/product
+   ```
+
+   Inspect the actual PNGs. If a client-rendered page is empty or blocked,
+   try a clean signed-out browser, official product tours, demo media or
+   help-center screenshots. Save the sources and dates. Do not submit
+   messages, expose private data or sign in on the user's behalf.
+2. Choose a viewer and a moment when trying this product is worth it.
+   Develop several visual ideas. Reject an interchangeable sales deck, a
+   domain lesson masquerading as an ad, or a tutorial unless requested.
+   Choose a compelling image and an unexpected transformation only this
+   story earns. Give the product itself the starring role.
+3. **Use the real UI in the edit.** Direct a moving shot through an approved
+   capture. Keep essential controls readable and show what changes. Source
+   assets yourself. If no usable image is available, document the limitation,
+   faithfully rebuild only verified states and identify the reconstruction.
+4. Board the whole story and sound together. Include the
+   [campaign evidence](references/campaign.md#4-board-the-film) on the board.
+   Build in order as below.
+   Design the opening, proof, payoff and close as a coherent film. Use the
+   intended publishing format. Favor precise bold animation, custom art and
+   a decisive finish. No effect, 3D shot or cursor is mandatory.
+5. Deliver a finished mix unless silence is requested. Use available original
+   audio tools or authorized assets. Choose music to match the board's arc,
+   line up contacts and the payoff, and give speech space. A soundtrack
+   supplied by the production host is part of this pass. Do not fetch
+   commercial music. If audio is unavailable, disclose the silent export.
 
 ## 1. Find the idea and board the film
 
@@ -118,3 +160,8 @@ including every join and the ending, and listen to the mix. For loops add
 streams, dimensions, frame rate, count and duration against delivery specs.
 Repeat affected reviews after fixes. Deliver the source, requested outputs,
 evidence summary and any unresolved limitations.
+
+For campaigns, apply the [ad test](references/campaign.md#6-run-the-ad-test)
+to the encoded output. Record the exact frames that show product, action,
+change, payoff and next step. If the example overshadows the product, go back
+to the concept. Include the strongest frame as a poster and link the sources.

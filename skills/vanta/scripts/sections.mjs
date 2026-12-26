@@ -40,6 +40,14 @@ function validate(board) {
     start = section.end
   }
   if (start !== board.duration) throw new Error('Sections must cover the entire duration')
+  if (board.campaign !== undefined) {
+    const c = board.campaign
+    for (const field of ['product', 'audience', 'promise', 'source', 'action', 'proof', 'cta', 'sound']) {
+      if (!text(c?.[field])) throw new Error(`Missing campaign.${field}`)
+    }
+    if (!board.sections.some(section => section.id === c.proof)) throw new Error('campaign.proof must name a section')
+    if (text(c.capture) === text(c.reconstruction)) throw new Error('Include either a campaign.capture file or a reason for a reconstruction')
+  }
 }
 
 function samples({ start, end, representativeFrame }, previous) {
@@ -107,7 +115,9 @@ async function main() {
   const board = read(file)
   validate(board)
   const progress = resolve(file) + '.progress.json'
-  const boardHash = hash(file)
+  const campaign = board.campaign
+  const capture = campaign?.capture && resolve(dirname(file), campaign.capture)
+  const boardHash = capture ? hash(file) + ':' + hash(capture) : hash(file)
   const state = existsSync(progress) ? read(progress) : { boardHash, accepted: [] }
   if (state.boardHash !== boardHash) throw new Error('Storyboard changed. Archive the progress file and review the revised board from the start.')
   if (!Array.isArray(state.accepted) || state.accepted.some((entry, i) =>
@@ -152,11 +162,31 @@ async function main() {
   for (const key of ['width', 'height', 'fps', 'duration']) {
     if (project[key] !== board[key]) throw new Error(`Scene ${key} must match the storyboard`)
   }
+  let proof
+  if (campaign?.proof === section.id) {
+    const at = section.representativeFrame ?? Math.floor((section.start + section.end) / 2)
+    proof = { at, source: campaign.source, action: campaign.action, reconstruction: campaign.reconstruction }
+    if (capture) {
+      function find(layers, time) {
+        for (const item of layers) {
+          const local = time - (item.start ?? 0)
+          if (local < 0 || local >= (item.duration ?? Infinity) || item.opacity === 0 || item.scale === 0) continue
+          if ((item.type === 'image' || item.type === 'video') && resolve(dirname(scene), item.src) === capture) return item.id
+          if (item.type === 'group') {
+            const id = find(item.children, local)
+            if (id) return id
+          }
+        }
+      }
+      proof.layer = find(project.layers, at)
+      if (!proof.layer) throw new Error(`The planned product capture is missing at proof frame ${at}`)
+    }
+  }
   const out = resolve(values.out)
   mkdirSync(dirname(out), { recursive: true })
   mkdirSync(out)
   const report = join(out, 'report.json')
-  const data = { boardHash, section, scene, sceneHash: hash(scene), ...samples(section, board.sections[accepted - 1]), checks: [], images: [] }
+  const data = { boardHash, section, scene, proof, sceneHash: hash(scene), ...samples(section, board.sections[accepted - 1]), checks: [], images: [] }
   delete state.pending
   try {
     const api = await reviewApi(cli, values.cli)

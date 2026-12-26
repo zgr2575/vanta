@@ -4,6 +4,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test, { type TestContext } from 'node:test'
+import { createCanvas } from '@napi-rs/canvas'
 
 const script = resolve('skills/vanta/scripts/sections.mjs')
 const format = { width: 64, height: 48, fps: 24, duration: 24 }
@@ -106,6 +107,31 @@ test('declared camera crops stay in evidence and cannot hide undersized text box
   assert.equal(report.checks[0].issues[0].code, 'offscreen')
   await writeFile(source, JSON.stringify({ ...scene, layers: [{ id: 'box', type: 'text', width: 3, text: 'Too long' }] }))
   assert.equal(run('review', source, '--out', join(dir, 'overflow')).status, 1)
+})
+
+test('campaign checks pin the UI capture to a frame and detect changed evidence', async t => {
+  const { dir, board, source, success, run } = await setup(t)
+  const capture = join(dir, 'workspace.png')
+  const canvas = createCanvas(64, 48)
+  const context = canvas.getContext('2d')
+  context.fillStyle = 'red'
+  context.fillRect(0, 0, 64, 48)
+  await writeFile(capture, canvas.toBuffer('image/png'))
+  const campaign = {
+    product: 'Notes', audience: 'Editors', promise: 'Check a revision', source: 'Approved editor capture',
+    action: 'Compare the title', proof: 'intro', capture: 'workspace.png', cta: 'Review a change', sound: 'Silent',
+  }
+  await writeFile(board, JSON.stringify({ ...format, campaign, sections: [intro, outro] }))
+  assert.match(run('review', source, '--out', join(dir, 'bad')).stderr, /missing at proof frame 5/)
+  const layers = [{ id: 'group', type: 'group', start: 2, children: [
+    { id: 'editor', type: 'image', src: 'workspace.png', start: 3 },
+  ] }]
+  await writeFile(source, JSON.stringify({ ...format, layers }))
+  const pass = success('review', source, '--out', join(dir, 'good'))
+  assert.equal(JSON.parse(await readFile(pass.report, 'utf8')).proof.layer, 'editor')
+  context.clearRect(0, 0, 64, 48)
+  await writeFile(capture, canvas.toBuffer('image/png'))
+  assert.match(run('accept', pass.report, '--note', 'The edit is in focus').stderr, /Storyboard changed/)
 })
 
 test('one process captures strict evidence and a failed CLI override invalidates the pending pass', async t => {

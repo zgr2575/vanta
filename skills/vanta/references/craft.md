@@ -5,6 +5,10 @@ decides how the film looks, moves and pays off. Read it before finishing the
 board, then use the last section during each review. These are strong defaults.
 A supplied brand, a real interface or an explicit request outranks them.
 
+**Selling a product?** Complete [campaign](campaign.md) steps 1 to 4 first. It
+supplies the evidence, promise, visual idea and board. This page makes that
+idea striking. Clear but forgettable is a failed promo.
+
 ## Find the idea only this project could use
 
 Look through the actual product, its files, users and vocabulary before
@@ -52,6 +56,27 @@ the last section's `result`. Then try to break the plan.
   planned a talk with pictures.
 - **Tell it with “so”.** “A slot opens, so the clinic calls Ines, so the day
   is full.” A story joined by “and also” is a feature list.
+
+## Make the hook an image, not an introduction
+
+Build one custom visual that exists only because of this idea. Start with the
+action already under way. Useful sources of surprise include the following.
+
+- **Scale.** A tiny product detail fills the frame or carries something huge.
+- **Contradiction.** Two things that shouldn't coexist share one composition.
+- **Material.** Digital work behaves like paper, fabric, liquid or machinery
+  because that behavior expresses the problem.
+- **Point of view.** The viewer sits inside the queue, page, lens or package.
+- **Interruption.** A familiar pattern breaks at one exact place.
+
+Pick one and push it far enough to notice at thumbnail size. Test frames 0,
+15 and 45 at 30 fps, or the same times at another rate. They should show a
+subject, a development and a reason to keep watching. A drifting background,
+word-by-word headline or logo reveal does not count.
+
+**Plan the transformation into the product.** Match a silhouette, edge, color
+or direction in the hook to a real part of the interface. A torn receipt edge
+can become a table row. The product then resolves the image we started with.
 
 ## Build a place, then move through it
 
@@ -134,6 +159,16 @@ Be suspicious of a purple gradient, glass panels, glowing orbs, floating chips
 and three matching cards. They fit any product, so they say nothing about this
 one. Detail inside the subject beats decoration around it.
 
+**Push the composition.** At the hook and payoff, choose one bold decision and
+commit. Let the subject fill most of the frame, crop it hard, leave a vast
+empty field or set one word at architectural size. Name the foreground,
+subject and background even in a flat shot. A centered heading above a
+centered screenshot needs a specific reason to survive.
+
+Vary the picture across the film. Lay all representative frames side by side.
+They should share color, light and type while their scale, viewpoint and
+density change. If they look like one template with new contents, recompose.
+
 ## Set type like part of the picture
 
 - Use one family and two weights. Separate lead from support with a clear jump
@@ -144,8 +179,9 @@ one. Detail inside the subject beats decoration around it.
   never announces a click that the viewer is watching.
 - Keep one line of new reading at a time. Bring it in after the action settles
   or have it waiting before the action starts.
-- Reveal a line as a unit. Animate words separately only when their order
-  carries meaning. Skip per-letter effects.
+- Reveal reading copy as a unit. Expressive type may stretch, split, collide
+  or build by letter when the motion acts out its meaning. Give it a still,
+  readable pose and reserve it for a hook or payoff.
 - Right-align changing numbers in a fixed width so the unit never shifts. Swap
   to the exact final value. Never show an invented intermediate as a reading.
 - Break lines by sense. Avoid tiny labels above headings and a slogan
@@ -158,6 +194,14 @@ one. Detail inside the subject beats decoration around it.
   camera scale in pixels, or stop farther away.
 - Rebuild the area that changes from real layers. A screenshot can carry the
   quiet surroundings if color, type and scale match at the boundary.
+- Make a real capture feel directed. Crop to the area that matters, isolate its
+  moving parts as aligned layers and quiet the rest. Keep one recognizable
+  wide view so the viewer knows the close detail is the real product.
+- Let interface parts leave the window when it helps the story. A result can
+  lift out, grow into the scene and land in its destination. Keep its text,
+  color and identity through the move.
+- Avoid the default floating browser, tilted laptop and slow screenshot zoom.
+  Use a device only when the device matters to the promise.
 - Use plausible, varied and consistent data. A total must equal its rows. A
   count must drop when an item leaves. Label invented data when it could be
   mistaken for evidence.
@@ -206,6 +250,12 @@ object's box should agree unless the jump is the point. For a moving object,
 compare the step before the boundary with the step after it. A sudden change
 of speed reads as a hitch even when the positions match.
 
+For a film with several sections, plan at least one signature handoff in which
+the outgoing action creates the incoming scene. A cursor drag can pull open the
+next space, a selected cell can expand into the full frame, or a falling shape
+can land as a real control. Boundary frames must agree in position, size,
+direction and color. Use ordinary cuts elsewhere so this one stands out.
+
 Avoid a crossfade between unrelated layouts. Halfway through, neither can be
 read. Wipes, spins and flashes draw attention to the edit. If a join needs an
 effect to work, repair the two compositions first.
@@ -214,13 +264,17 @@ effect to work, repair the two compositions first.
 
 3D, morphs, elaborate cursors and rich interface builds are welcome. None is
 required. Name what the viewer gains before choosing one, then board the plain
-version too. Keep the special version only if it explains or persuades better.
+version too. Keep the special version if it explains, persuades or creates a
+more memorable expression of the promise. “It looks cool” needs that second
+half. Choose one hero technique and let the others support it.
 
 | Technique | Use it when | Leave it out when |
 | --- | --- | --- |
 | 3D product insert | Form, material, assembly, scale or a hidden side is the point | The product is a flat screen and the turn hides what it says |
 | 3D space | Depth stands for real layers, stages or distance | It only tilts cards that must be read |
 | Morph or matched transition | One thing truly becomes another | The two things are unrelated |
+| Layered depth | Separating real interface parts reveals cause or importance | Every panel floats and none matters |
+| Mask reveal | An edge in the scene uncovers a changed state | It is a decorative wipe |
 | Cursor choreography | A person's choice or the exact control matters | The system acts alone, or it is a touch product |
 | Interface build | Assembly order explains the structure | The viewer needs the finished screen to follow the task |
 
@@ -238,6 +292,11 @@ a `video` layer and pull a still early to confirm that it decodes and that its
 edges and color meet the canvas cleanly. Use native 3D only if the installed
 version documents it. Without a good model or clip, a strong flat shot wins.
 See [Build in depth](recipes.md#build-in-depth).
+
+**Build only what the renderer supports.** Clips are rectangular and native
+meshes have no image textures. For a screenshot turned in perspective, a
+curved mask or motion blur, pre-render a clip and composite it. Check edges,
+sharpness and color at the largest frame.
 
 **Give the cursor intent.** Enter late, travel once with `travel`, slow into
 the target and rest before pressing. Move it away or leave it still while the
@@ -258,8 +317,26 @@ result is read. Skip wandering, circling and hovering over unused controls.
 - **Stop.** Hold the answer for a comfortable read and end. A brand can grow
   from the final object. It should not replace the proof.
 
-Put sound cues on contact and leave space around the payoff. A sound on every
-move flattens them all.
+**Climb toward the payoff.** Mark each section's visual energy from 1 to 5.
+The payoff has the highest mark and the shot before it is lower. If the
+marks are flat, change scale, density, speed or silence.
+
+**Turn the payoff into an action.** For a promo, let its final shape make room
+for the product name, one verb and a verified destination. The call to action
+belongs to the same world. Avoid cutting to a stock end card.
+
+## Compose the sound
+
+- Choose a small palette from the subject. Paper, glass, switches, breath or
+  tuned tones can give the product a recognizable voice.
+- Align the audible attack to the contact frame. Trim silence from the start
+  of a file before moving its cue.
+- Layer a hero sound with a body, a crisp contact and a short tail. Keep small
+  interface sounds much quieter.
+- Create contrast. Thin the music or leave a short silence before the payoff,
+  then let the result arrive. A sound on every move flattens them all.
+- Keep speech clear, tails natural and peaks below clipping. Resolve with the
+  final action instead of chopping the music at the last frame.
 
 ## Critique the active section
 
@@ -273,6 +350,10 @@ polishing anything else, then render the same frames again.
 5. Does every element help? Remove any that could go without loss.
 6. Does this section differ from the last in distance, density or duration?
 7. What does the viewer now know that the next section will use?
+8. For a promo, which campaign job does this section perform? Cite the frame
+   that proves it. If it only explains the sample topic, rebuild it.
+9. Which frame would make this audience stop, want the result or believe it?
+   If none would, strengthen the idea or composition before adding effects.
 
 A section that passes checks but feels generic has not passed. Name the
 default you fell into and replace it with something only this subject could

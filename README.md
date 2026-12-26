@@ -32,10 +32,10 @@ editing arbitrary files read by your own code. Export writes every frame
 and mixes audio.
 
 To use Vanta in an existing Node project, install the
-[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.2.0).
+[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.2.1).
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.2.0/zgr2575-vanta-0.2.0.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.2.1/zgr2575-vanta-0.2.1.tgz
 npx vanta --help
 ```
 
