@@ -61,6 +61,62 @@ test('hold static frames until a nested layer or keyframe changes', async t => {
   }
 })
 
+test('sparse input and full input produce the same decoded streams and timing', async t => {
+  const dir = await workspace(t)
+  const tone = join(dir, 'tone.wav')
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=f=400:d=4', tone])
+  function inspect(file: string) {
+    const { streams } = JSON.parse(execFileSync('ffprobe', [
+      '-v', 'error', '-show_entries', 'stream=codec_type,avg_frame_rate,duration,nb_frames,start_time',
+      '-of', 'json', file,
+    ], { encoding: 'utf8' }))
+    const hashes = execFileSync('ffmpeg', [
+      '-v', 'error', '-i', file, '-map', '0:v', '-map', '0:a', '-f', 'streamhash', 'pipe:1',
+    ], { encoding: 'utf8' })
+    return { streams, hashes }
+  }
+  for (const [fps, workers] of [[23.976, 1], [30, 3]]) {
+    const project: Project = {
+      width: 64, height: 32, fps, duration: 96,
+      layers: [{
+        type: 'rect', id: 'bars', fill: '#75ef72', width: 28,
+        x: { keyframes: [[0, 0], [20, 0], [30, 30], [45, 30], [55, 6]] },
+      }],
+      audio: [{ src: tone, start: 9, duration: 70 }],
+    }
+    const sparse = join(dir, `sparse-${fps}.mp4`)
+    const full = join(dir, `full-${fps}.mp4`)
+    const range = { start: 5, end: 90, workers }
+    await renderRange(project, dir, sparse, range)
+    // An invisible continuously moving layer forces a raw transfer every frame.
+    project.layers.push({
+      type: 'rect', id: 'clock', fill: '#000', opacity: 0,
+      x: { keyframes: [[0, 0], [96, 96]] },
+    })
+    assert.equal([...frameRuns(project, 5, 90)].length, 85)
+    await renderRange(project, dir, full, range)
+    const result = inspect(sparse)
+    assert.equal(result.streams[0].nb_frames, '85')
+    assert.equal(result.streams[1].codec_type, 'audio')
+    assert.deepEqual(result, inspect(full))
+  }
+})
+
+test('many short holds and a long final hold survive the filter size limit', async t => {
+  const dir = await workspace(t)
+  const output = join(dir, 'cuts.mp4')
+  const project: Project = {
+    width: 64, height: 32, fps: 30, duration: 360,
+    layers: [{
+      type: 'rect', id: 'cuts', fill: '#fff',
+      opacity: { ease: 'step', keyframes: Array.from({ length: 140 }, (_, i) => [2 * i, i % 2]) },
+    }],
+  }
+  await renderRange(project, dir, output)
+  const levels = grayFrames(output, project).map(value => Math.round(value / 255))
+  assert.deepEqual(levels, Array.from({ length: 360 }, (_, i) => Math.min(139, Math.floor(i / 2)) % 2))
+})
+
 test('workers deliver frames in order and honor the exclusive out point', async t => {
   const dir = await workspace(t)
   const output = join(dir, 'fade.mp4')

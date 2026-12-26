@@ -1,4 +1,6 @@
-import { resolve } from 'node:path'
+import { execFile } from 'node:child_process'
+import { extname, resolve } from 'node:path'
+import { promisify } from 'node:util'
 import { createCanvas, type Canvas, type Image, type ImageData } from '@napi-rs/canvas'
 import { ffmpeg } from './ffmpeg.js'
 import { timeline } from './timeline.js'
@@ -18,11 +20,27 @@ export function activeClips(project: Project, first: number, limit: number) {
   return result
 }
 
-// PAM carries the post-rotation dimensions in a small header. No separate probe,
-// temporary files, or PNG compression in the decode path.
+// FFmpeg's native VP9 decoder discards WebM's separate alpha stream. Only
+// override it for tagged VP9, as a WebM file may also contain VP8 or AV1.
+async function decoder(file: string) {
+  if (extname(file).toLowerCase() !== '.webm') return []
+  try {
+    const { stdout } = await promisify(execFile)('ffprobe', [
+      '-v', 'error', '-protocol_whitelist', 'file', '-select_streams', 'v:0',
+      '-show_entries', 'stream=codec_name:stream_tags=alpha_mode', '-of', 'default=nw=1', file,
+    ], { windowsHide: true })
+    if (/codec_name=vp9/i.test(stdout) && /tag:alpha_mode=1/i.test(stdout)) return ['-c:v', 'libvpx-vp9']
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+  return []
+}
+
+// PAM carries the post-rotation dimensions without temporary files or PNG compression.
 async function* decode(file: string, seek: number, count: number, fps: number) {
+  const codec = await decoder(file)
   const { child, done } = ffmpeg([
-    '-threads', '2', '-filter_threads', '2', '-protocol_whitelist', 'file',
+    ...codec, '-threads', '2', '-filter_threads', '2', '-protocol_whitelist', 'file',
     '-ss', String(seek), '-noaccurate_seek', '-i', file, '-map', '0:v:0',
     '-vf', `tpad=stop_mode=clone:stop=-1,fps=${fps}:start_time=0:round=up`,
     '-frames:v', String(count), '-pix_fmt', 'rgba', '-c:v', 'pam', '-threads:v', '1',
@@ -114,7 +132,8 @@ export async function videoFrames(project: Project, baseDir: string, frame: numb
 }
 
 /** Input 0 is always the rendered picture. Delay and pad in samples to avoid drift. */
-export function audioMix(project: Project, baseDir: string, start: number, end: number) {
+export function audioMix(project: Project, baseDir: string, start: number, end: number,
+  codec: 'aac' | 'libopus' | 'pcm_s24le' = 'aac') {
   const tracks: Track[] = [...(project.audio ?? [])]
   for (const clip of activeClips(project, start, end)) {
     if (clip.layer.volume) {
@@ -140,7 +159,8 @@ export function audioMix(project: Project, baseDir: string, start: number, end: 
   const labels = filters.map((_, i) => `[a${i + 1}]`).join('')
   filters.push(`${labels}amix=inputs=${filters.length}:normalize=0,apad=whole_len=${samples(end - start)},` +
     `atrim=end_sample=${samples(end - start)}[mixed]`)
+  const bitrate = codec === 'pcm_s24le' ? [] : ['-b:a', '192k']
   return { inputs, outputs: [
-    '-filter_complex', filters.join(';'), '-map', '[mixed]', '-c:a', 'aac', '-b:a', '192k', '-ac', '2',
+    '-filter_complex', filters.join(';'), '-map', '[mixed]', '-c:a', codec, ...bitrate, '-ac', '2',
   ] }
 }

@@ -12,12 +12,17 @@ export function* timeline(layers: Layer[], offset: number, limit: number):
   }
 }
 
-// Mark the frames that could differ from the previous one. Store spans instead
-// of expanding a long animation into a frame-sized array.
-export function* frameRuns(project: Project, first: number, limit: number) {
+export interface FrameRun {
+  frame: number
+  repeat: number
+}
+
+// Mark frames that could differ from the previous one, then keep only the
+// gaps. A continuous animation doesn't allocate an entry for every frame.
+export function holds(project: Project, first: number, limit: number) {
   const spans: [number, number][] = []
   function mark(from: number, until = from + 1) {
-    if (from < limit && until > first) spans.push([Math.max(first, from), Math.min(limit, until)])
+    if (from < until && from < limit && until > first) spans.push([Math.max(first, from), Math.min(limit, until)])
   }
   for (const { layer, start, end } of timeline(project.layers, 0, project.duration)) {
     if (end <= first || start >= limit) continue
@@ -40,12 +45,22 @@ export function* frameRuns(project: Project, first: number, limit: number) {
     }
   }
   spans.sort((a, b) => a[0] - b[0])
+  const result: FrameRun[] = []
   let frame = first
   for (const [from, until] of spans) {
-    for (let next = Math.max(frame + 1, from); next < until; next++) {
-      yield { frame, repeat: next - frame }
-      frame = next
-    }
+    if (from > frame + 1) result.push({ frame, repeat: from - frame })
+    frame = Math.max(frame, until - 1)
   }
-  yield { frame, repeat: limit - frame }
+  if (limit > frame + 1) result.push({ frame, repeat: limit - frame })
+  return result
+}
+
+export function* frameRuns(project: Project, first: number, limit: number, stills = holds(project, first, limit)) {
+  let frame = first
+  for (const still of stills) {
+    while (frame < still.frame) yield { frame: frame++, repeat: 1 }
+    yield still
+    frame += still.repeat
+  }
+  while (frame < limit) yield { frame: frame++, repeat: 1 }
 }

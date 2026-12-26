@@ -1,10 +1,10 @@
 import { parentPort, workerData } from 'node:worker_threads'
-import { loadRenderer } from './export.js'
+import { frameBytes, loadRenderer } from './export.js'
 
-const { project, baseDir, memory } = workerData
+const { project, baseDir, memory, alpha } = workerData
 const renderer = await loadRenderer(project, baseDir)
 const slot = new Uint8Array(memory)
 parentPort!.on('message', (frame: number) => {
-  slot.set(renderer.draw(frame).canvas.data())
+  slot.set(frameBytes(renderer.draw(frame).canvas, alpha))
   parentPort!.postMessage(frame)
 })
