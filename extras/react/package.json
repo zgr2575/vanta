@@ -1,0 +1,23 @@
+{
+  "name": "@zgr2575/vanta-react",
+  "version": "0.1.0",
+  "description": "Author a Vanta project with React components on Node.js",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.mjs",
+  "files": ["index.mjs", "index.d.mts"],
+  "scripts": { "test": "node --test adapter.test.mjs" },
+  "engines": { "node": ">=22.18" },
+  "peerDependencies": {
+    "@zgr2575/vanta": "^0.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@zgr2575/vanta": { "optional": true }
+  },
+  "devDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

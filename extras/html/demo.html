@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Perigee</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 0; height: 100vh; overflow: hidden; padding: 7vmin;
+    display: grid; align-content: space-between; color: #fff4df;
+    background: radial-gradient(ellipse at 78% 45%, #422045, transparent 58%), #120e20;
+    font: bold 2.5vmin/1.1 system-ui; letter-spacing: .14em;
+  }
+  h1 { margin: 0; font: 500 15vmin/1 Georgia, serif; letter-spacing: -.055em }
+  time { color: #ffb585; font: 3vmin monospace }
+  .orbit {
+    position: absolute; top: 12vh; right: -4vmin;
+    width: 76vmin; aspect-ratio: 1; border-radius: 50%;
+    border: 1px solid #ffdcc155; animation: orbit 4s linear infinite;
+  }
+  .orbit::before {
+    content: ""; display: block; margin: -3vmin auto; width: 6vmin; aspect-ratio: 1;
+    border-radius: 50%; background: #fff4df; box-shadow: 0 0 5vmin #ffae76;
+  }
+  .planet {
+    position: absolute; top: 25vh; right: 9vmin;
+    width: 50vmin; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle at 65% 80%, #140d20 35%, #bd425a 68%, #ffbd80 80%);
+  }
+  @keyframes orbit { to { transform: rotate(1turn) } }
+</style>
+<body>
+  <header>ORBIT STUDIES &nbsp; / &nbsp; 01</header>
+  <h1>Perigee</h1>
+  <time></time>
+  <div class="planet"></div>
+  <div class="orbit"></div>
+  <script>
+    const clock = document.querySelector('time')
+    window.renderFrame = (frame, fps) => {
+      clock.textContent = 'T + ' + (frame / fps).toFixed(3) + ' s'
+    }
+  </script>
+</body>
+</html>
