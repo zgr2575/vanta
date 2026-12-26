@@ -142,7 +142,9 @@ export async function mixScore(project: Pick<Project, 'fps' | 'duration'>, baseD
   const master = [`amix=inputs=${count}:normalize=0`]
   if (score.normalize) master.push('loudnorm=I=-16:LRA=10:TP=-1.5', `aresample=${hz}`)
   if (score.limiter !== false) master.push('alimiter=limit=0.95:level=false:latency=true')
-  master.push(`apad=whole_len=${total}`, `atrim=end_sample=${total}`)
+  // A resampler flush after loudnorm can put a gap in the last AAC packets.
+  // The mix is contiguous and trimmed in samples, so clock it by sample count.
+  master.push(`apad=whole_len=${total}`, `atrim=end_sample=${total}`, 'asetpts=N/SR/TB')
   graph.push(labels + master.join(',') + '[score]')
   await mkdir(dirname(output), { recursive: true })
   const work = await mkdtemp(join(dirname(output), '.vanta-score-'))

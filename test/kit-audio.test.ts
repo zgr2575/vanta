@@ -45,6 +45,25 @@ test('score grid rounds absolute beat times without cumulative drift', () => {
   assert.throws(() => beats(0))
 })
 
+test('a normalized score ending between AAC packets keeps a continuous clock', async t => {
+  const { dir, picture, output } = await fixture(t)
+  const duration = 158
+  // Use a sustained signal so loudnorm has to flush a partial block.
+  const video = join(dir, 'uneven.mp4')
+  execFileSync('ffmpeg', ['-v', 'error', '-stream_loop', '1', '-i', picture,
+    '-frames:v', String(duration), '-c:v', 'copy', video])
+  await mixScore({ fps: 30, duration }, dir, video, output, {
+    normalize: true, music: [{ src: 'tone.wav' }, { src: 'tone.wav', enterAt: 78 }],
+  })
+  const pts = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0',
+    '-show_packets', '-show_entries', 'packet=pts,duration', '-of', 'json', output])
+  const { packets } = JSON.parse(pts.toString())
+  assert.ok(packets.length > 200)
+  for (let i = 1; i < packets.length; i++) assert.equal(packets[i].pts - packets[i - 1].pts, 1024)
+  const end = packets.at(-1)
+  assert.ok(Math.abs(end.pts + end.duration - duration * 1600) < 48)
+})
+
 test('cues align their transients after leading silence, rate changes and pre-roll', async t => {
   const { dir, picture, output } = await fixture(t)
   const cue = { src: 'delayed.m4a', leadMs: 125, maxS: 0.35 }
