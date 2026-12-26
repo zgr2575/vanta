@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { findCli, loadJson, reviewApi, writeOutput } from './review.mjs'
 
-const usage = 'node sections.mjs board.json next | review scene.json --out dir [--cli file] | accept report.json --note "what you checked" [--hook-note "what earns attention"]'
+const usage = 'node sections.mjs board.json next | review scene.json --out dir [--play] [--cli file] | accept report.json --note "what you checked" [--hook-note "what earns attention"]'
 const read = file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -33,9 +33,14 @@ function validate(board) {
     if (section.start !== start || !positive(section.end) || section.end <= start || section.end > board.duration) {
       throw new Error(`${section.id} must start at ${start} and end by ${board.duration} with at least one frame`)
     }
-    const frame = section.representativeFrame
-    if (frame !== undefined && (!Number.isSafeInteger(frame) || frame < start || frame >= section.end)) {
+    const inside = n => Number.isSafeInteger(n) && n >= start && n < section.end
+    if (section.representativeFrame !== undefined && !inside(section.representativeFrame)) {
       throw new Error(`${section.id}: representativeFrame must be an integer in ${start}..${section.end - 1}`)
+    }
+    const beats = section.beats
+    if (beats !== undefined && (!Array.isArray(beats) || beats.length > 5 ||
+        !beats.every(inside) || new Set(beats).size !== beats.length)) {
+      throw new Error(`${section.id}: beats must be up to five unique integer frames in ${start}..${section.end - 1}`)
     }
     start = section.end
   }
@@ -89,9 +94,9 @@ function openingSheet(video, image, frames) {
   if (result.status !== 0) throw new Error(`Opening sheet failed: ${result.stderr.trim()}`)
 }
 
-function samples({ start, end, representativeFrame }, previous) {
+function samples({ start, end, representativeFrame, beats = [] }, previous) {
   const middle = Math.floor((start + end) / 2)
-  const centers = [...new Set([middle, representativeFrame ?? middle])].sort((a, b) => a - b)
+  const centers = [...new Set([middle, representativeFrame ?? middle, ...beats])].sort((a, b) => a - b)
   const frames = [...new Set([start, ...centers, end - 1])]
   const strips = []
   function strip(first, stop) {
@@ -106,22 +111,40 @@ function samples({ start, end, representativeFrame }, previous) {
 
 // Inspection accounts for parent timing, opacity, transforms and clipping.
 // An intentional crop can excuse a warning, but cannot stand in for proof.
-function checkRebuild({ layers, issues, frame, width, height }, ids) {
-  const byId = new Map(layers.map(layer => [layer.id, layer]))
+function visibleLayers({ layers, issues, width, height }) {
   const clipped = new Set(issues.filter(issue => issue.code === 'offscreen').map(issue => issue.id))
-  for (const id of ids) {
-    const layer = byId.get(id)
+  return new Map(layers.filter(layer => !clipped.has(layer.id) && layer.opacity > 0 &&
+    layer.width > 0 && layer.height > 0 && layer.x < width && layer.y < height &&
+    layer.x + layer.width > 0 && layer.y + layer.height > 0).map(layer => [layer.id, layer]))
+}
+
+function checkProof(view, proof, capture, project, base) {
+  const visible = visibleLayers(view)
+  if (capture) {
+    function find(layers) {
+      for (const item of layers) {
+        if ((item.type === 'image' || item.type === 'video') &&
+            visible.has(item.id) && resolve(base, item.src) === capture) return item.id
+        if (item.type === 'group') {
+          const id = find(item.children)
+          if (id) return id
+        }
+      }
+    }
+    proof.layer = find(project.layers)
+    if (!proof.layer) throw new Error(`The planned product capture is missing at proof frame ${view.frame} or outside the visible area`)
+  }
+  for (const id of proof.rebuild?.layers ?? []) {
+    const layer = visible.get(id)
     if (!layer || !['rect', 'ellipse', 'path', 'mesh', 'text'].includes(layer.type) ||
-        (layer.type === 'text' && !text(layer.text)) || clipped.has(id) ||
-        !(layer.opacity > 0 && layer.width > 0 && layer.height > 0 && layer.x < width && layer.y < height &&
-          layer.x + layer.width > 0 && layer.y + layer.height > 0)) {
-      throw new Error(`Expected a visible editable layer "${id}" at proof frame ${frame}`)
+        (layer.type === 'text' && !text(layer.text))) {
+      throw new Error(`Expected a visible editable layer "${id}" at proof frame ${view.frame}`)
     }
   }
 }
 
-async function draw(cli, api, scene, out, report) {
-  const project = api && await loadJson(api, scene)
+async function draw(cli, api, scene, out, report, input, capture) {
+  const project = api ? await loadJson(api, scene) : input
   const base = dirname(scene)
   function run(command, frame, ...args) {
     const at = frame === undefined ? [] : ['--at', String(frame)]
@@ -143,10 +166,10 @@ async function draw(cli, api, scene, out, report) {
     if (bytes.length < 32 || bytes.readUInt32BE() !== 0x89504e47) throw new Error(`Invalid PNG: ${file}`)
     report.images.push({ file, sha256: createHash('sha256').update(bytes).digest('hex') })
   }
-  if (report.proof?.rebuild) {
-    const { at, rebuild } = report.proof
+  if (report.proof && (capture || report.proof.rebuild)) {
+    const { at } = report.proof
     const view = api ? await api.inspect(project, base, at) : run('inspect', at)
-    checkRebuild(view, rebuild.layers)
+    checkProof(view, report.proof, capture, project, base)
   }
   for (const frame of report.frames) {
     const crops = report.section.intendedCrops ?? []
@@ -163,25 +186,38 @@ async function draw(cli, api, scene, out, report) {
   for (const { start, count } of report.strips) {
     await image(start, `strip-${start}-${count}.png`, count)
   }
+  async function preview(video, start, end) {
+    if (api?.renderRange && api.draft) {
+      await api.renderRange(api.draft(project), base, video, { start, end, mute: true })
+    } else {
+      run('render', undefined, '--draft', '--mute', '--from', String(start), '--to', String(end), '-o', video)
+    }
+  }
   if (report.hook) {
     const { end, frames } = report.hook
     const video = join(out, 'opening.mp4')
     const sheet = join(out, 'opening.png')
-    if (api?.renderRange && api.draft) {
-      await api.renderRange(api.draft(project), base, video, { end, mute: true })
-    } else {
-      run('render', undefined, '--draft', '--mute', '--to', String(end), '-o', video)
-    }
+    await preview(video, 0, end)
     openingSheet(video, sheet, frames)
     report.hook.files = ['opening.mp4', 'opening.png'].map(file => ({ file, sha256: hash(join(out, file)) }))
+  }
+  if (report.play) {
+    const { start, end, file } = report.play
+    const video = join(out, file)
+    if (start === 0 && report.hook?.end === end) {
+      copyFileSync(join(out, 'opening.mp4'), video, constants.COPYFILE_EXCL)
+    } else {
+      await preview(video, start, end)
+    }
+    report.play.sha256 = hash(video)
   }
 }
 
 async function main() {
   const string = { type: 'string' }
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { out: string, cli: string, note: string, 'hook-note': string } })
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { out: string, cli: string, note: string, 'hook-note': string, play: { type: 'boolean' } } })
   const [file, command, input] = positionals
-  const allowed = new Map([['next', []], ['review', ['out', 'cli']], ['accept', ['note', 'hook-note']]])
+  const allowed = new Map([['next', []], ['review', ['out', 'cli', 'play']], ['accept', ['note', 'hook-note']]])
   if (!allowed.has(command) || positionals.length !== (command === 'next' ? 2 : 3) ||
       Object.keys(values).some(key => !allowed.get(command).includes(key))) throw new Error(usage)
 
@@ -238,8 +274,8 @@ async function main() {
         throw new Error('Watch opening.mp4 and supply a separate --hook-note about the visible stakes and reason to keep watching')
       }
     } else if (values['hook-note'] !== undefined) throw new Error('--hook-note applies only to the opening review')
-    for (const image of [...data.images, ...(data.hook?.files ?? [])]) {
-      if (hash(join(dirname(report), image.file)) !== image.sha256) throw new Error(`Changed evidence: ${image.file}`)
+    for (const item of [...data.images, ...(data.hook?.files ?? []), ...(data.play ? [data.play] : [])]) {
+      if (hash(join(dirname(report), item.file)) !== item.sha256) throw new Error(`Changed evidence: ${item.file}`)
     }
     state.accepted.push({ id: section.id, ...state.pending, note: values.note.trim(), hookNote })
     delete state.pending
@@ -259,32 +295,22 @@ async function main() {
     const at = section.representativeFrame ?? Math.floor((section.start + section.end) / 2)
     proof = { at, source: campaign.source, action: campaign.action, reconstruction: campaign.reconstruction }
     if (reference) proof.rebuild = { ...campaign.rebuild, sha256: digest }
-    if (capture) {
-      function find(layers, time) {
-        for (const item of layers) {
-          const local = time - (item.start ?? 0)
-          if (local < 0 || local >= (item.duration ?? Infinity) || item.opacity === 0 || item.scale === 0) continue
-          if ((item.type === 'image' || item.type === 'video') && resolve(dirname(scene), item.src) === capture) return item.id
-          if (item.type === 'group') {
-            const id = find(item.children, local)
-            if (id) return id
-          }
-        }
-      }
-      proof.layer = find(project.layers, at)
-      if (!proof.layer) throw new Error(`The planned product capture is missing at proof frame ${at}`)
-    }
   }
   const out = resolve(values.out)
   mkdirSync(dirname(out), { recursive: true })
   mkdirSync(out)
   const report = join(out, 'report.json')
-  const data = { boardHash, section, scene, proof, sceneHash: hash(scene), ...samples(section, board.sections[accepted - 1]), checks: [], images: [] }
+  const previous = board.sections[accepted - 1]
+  const data = { boardHash, section, scene, proof, sceneHash: hash(scene), ...samples(section, previous), checks: [], images: [] }
   if (reviewHook && !accepted) data.hook = opening(board)
+  if (values.play) {
+    const start = Math.max(previous?.start ?? 0, section.start - Math.floor(board.fps / 2))
+    data.play = { file: 'play.mp4', start, end: section.end }
+  }
   delete state.pending
   try {
     const api = await reviewApi(cli, values.cli)
-    await draw(cli, api, scene, out, data)
+    await draw(cli, api, scene, out, data, project, capture)
     if (hash(scene) !== data.sceneHash) throw new Error('Scene changed during review')
   } catch (error) {
     data.error = error.message
@@ -295,7 +321,7 @@ async function main() {
   save(report, data)
   state.pending = { report, digest: hash(report) }
   update()
-  return { stage: 'inspect', report, section, images: data.images.map(image => image.file), hook: data.hook }
+  return { stage: 'inspect', report, section, images: data.images.map(image => image.file), hook: data.hook, play: data.play }
 }
 
 try {

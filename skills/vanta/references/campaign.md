@@ -69,10 +69,10 @@ Complete this sentence with details you found.
 A broad product still needs one viewer. Breadth can appear as a fast burst
 after the promise is proven.
 
-**The sample task is a prop.** Whatever is typed, searched, designed or
-scheduled inside the product must reveal the product's advantage. It must
-never become the film's subject. If the example needs explaining, choose one
-the viewer understands in a second.
+**Do the task when you can.** Save the actual inputs and result. The
+audience should want the result before they learn how the product made it.
+Keep the product's action visible. If the example needs a lesson of its own,
+choose one the viewer understands at a glance.
 
 ## 3. Pitch three ideas and keep one
 
@@ -121,7 +121,8 @@ Adapt this illustration to the evidence you actually found.
 
 `proof` names a section. Set its `representativeFrame` to the product moment.
 Use a board-relative image or video file in `capture`. The section reviewer
-checks that the actual file is scheduled at that frame and records its layer.
+checks that the actual file is active inside the frame with visible bounds
+and positive opacity, and records its layer.
 It detects a replaced capture on resume. You must still confirm from the
 pixels that the right control is visible, readable and supports the claim.
 If a control needs to move independently or a tight crop would blur the

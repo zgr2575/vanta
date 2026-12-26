@@ -1,4 +1,4 @@
 interface:
   display_name: "Vanta"
-  short_description: "Storyboard, animate and review videos one section at a time"
-  default_prompt: "Use $vanta to research the product and collect real UI, choose a concept for its audience, storyboard first, then build and review each section before finishing the mix and export."
+  short_description: "Turn a product brief into an original, scored launch film"
+  default_prompt: "Use $vanta to make a launch film for this product. Find a real task, create its visual identity, storyboard and review each section, then deliver the scored film and editable source."

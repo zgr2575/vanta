@@ -24,9 +24,18 @@ appear as pixels in the film.
 3. For a native proof shot, put the real reference alongside the board.
    In the campaign block use `reconstruction` in place of `capture`, and add
    `"rebuild": {"reference":"refs/after.png","layers":["source-row","verdict"]}`.
-   List editable leaf ids expected in the representative frame. Use real
-   screenshot or video evidence for each represented state. Keep illustrative
-   values clearly distinct from a documented result.
+   List only editable leaves (`text`, `rect`, `ellipse`, `path` or `mesh`)
+   that show the actual result at the representative frame. Group IDs,
+   screenshots and video layers do not satisfy `rebuild.layers`. For
+   a CLI demonstration, the saved command output can be the reference
+   for fields you draw as text.
+4. For a hybrid shot, choose the evidence that proves the promise.
+   If the proof is inside an image or video, use `campaign.capture` for
+   that file and check the editable overlays visually. If the proof is
+   a rebuilt control, use `rebuild` for its reference and named leaves.
+   The supporting footage may stay in the composition. A decorative
+   border alone cannot establish a claim. Keep illustrative values
+   clearly distinct from a documented result.
 
 ## Build only the active section
 

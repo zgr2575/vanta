@@ -28,6 +28,7 @@ film. Keep the same format and clock in the scene.
     },
     {
       "id": "change", "start": 45, "end": 120, "representativeFrame": 57,
+      "beats": [49, 51, 95],
       "focus": "The platform cell on the same row",
       "action": "Replace 6 with 6 → 9 and add the label New platform.",
       "result": "Train 214 and new platform 9 remain legible together.",
@@ -61,10 +62,21 @@ such as the first readable frame after the platform changes. Use a zero-based
 integer on the project clock, at least `start` and less than `end`. In the
 second section above, frame 57 falls 12 frames after the cut.
 
+Use `beats` to flag moments that routine samples could miss. In this example,
+check the old number at frame 49, its replacement at 51 and the reading hold
+at 95. Choose up to five distinct **project frames** per section. The same
+interval rules apply. Each beat gets a strict check, a still and a strip
+with up to three neighbors on each side. Identical samples are drawn once.
+
+When a campaign names a capture, the reviewer checks that a matching image
+or video has positive opacity and visible bounds at the proof frame, after
+parent transforms and clipping. A declared crop cannot excuse hidden proof.
+Verify the depicted state and any overlapping layers by eye.
+
 ## Work through the board
 
 The optional helper uses Node 22.18 or newer. Commands below run from the
-repository root. When copying the skill, keep both helper scripts together
+repository root. When copying the skill, keep the scripts directory intact
 and substitute the installed script path. By default `review` uses the
 compiled Vanta API when available, loading the scene once for all strict
 checks, frames and strips. Pass `--cli path/to/dist/src/cli.js` to run
@@ -82,15 +94,21 @@ each command through that CLI.
    relative to the JSON scene. Capture evidence in a **new** directory.
 
    ```sh
-   node skills/vanta/scripts/sections.mjs board.json review film.json --out out/find-1
+   node skills/vanta/scripts/sections.mjs board.json review film.json --out out/find-1 --play
    ```
 
 3. For the opening, watch `opening.mp4` on mute first. Inspect `opening.png`
    and match its frames to `report.json`. These two files require FFmpeg.
    The preview never includes unbuilt sections. For every section, open
-   each full-size PNG and read every strip in order.
-   The helper runs strict checks and draws the first, middle, last and optional
-   representative frames, removing duplicates. It samples consecutive frames
+   each full-size PNG and read every strip in order. With `--play`, watch
+   `play.mp4` at normal speed to judge pacing and the incoming join. This
+   optional muted draft includes up to half a second of the preceding
+   section and stops at the active section's exclusive end. The `play`
+   record in the output and report includes the project `start`, `end`,
+   filename and SHA-256 hash. Add `play.start` to a local playback frame
+   number to find its project frame.
+   The helper runs strict checks and draws the first, middle and last frames
+   plus any representative or beat frames. It samples consecutive frames
    around the midpoint and ending. A representative frame adds a strip with up
    to three neighbors on each side, clipped to its section. From the second
    section onward it includes up to three frames
@@ -114,8 +132,9 @@ each command through that CLI.
    Omit `--hook-note` for subsequent sections. Read `revisitHook` at the
    payoff and at final review, and verify the promised answer in the picture.
    The response identifies the next section. Repeat from step 2. The final
-   response has `stage` set to `final-review`. Run the full [film review](review.md),
-   play the final export and verify its audio, frame count and joins.
+   response has `stage` set to `final-review`. [Finish the approved film](finish.md)
+   with the last frozen JSON, then run the [film review](review.md) and
+   check its sound, picture and joins.
 
 ## Evidence and revisions
 
@@ -123,11 +142,13 @@ Keep the local `board.json.progress.json` file beside the board and leave it
 out of version control. It records accepted IDs, notes and report paths,
 plus the latest pending review. Use one reviewer at a time. Acceptance
 requires the current section's successful report, unchanged scene JSON,
-matching evidence and a nonempty note. The opening preview, contact sheet
-and separate hook note are required for a hook or campaign. For an older
+matching evidence (including `play.mp4` when requested) and a nonempty note.
+The opening preview, contact sheet and separate hook note are required for
+a hook or campaign. For an older
 campaign accepted without that note, archive its progress file and review
-the opening again. Apart from the pinned campaign capture, asset contents are outside the
-scene fingerprint. Rerun review if a source file or font changes.
+the opening again. Apart from the pinned campaign capture or reconstruction
+reference, asset contents are outside the scene fingerprint. Rerun review if
+a source file or font changes.
 
 If you revise the storyboard or change previously accepted work, preserve
 the earlier reports, move the progress file aside and restart with `next`.
