@@ -22,6 +22,25 @@ by more than `--threshold` (an integer from 0 through 255, default 0). At 8,
 a difference of 8 passes and 9 fails. With `--strict`, any changed frame sets
 exit status 1 and the report remains available on stdout.
 
+## Compare from an agent
+
+Call the [MCP server](agents.md#connect-the-mcp-server) tool `compare` with
+the baseline as `file` and the candidate as `other`. Both JSON paths are
+relative to the server root. Each project's assets must stay inside that root.
+
+```json
+{
+  "file": "baseline/shot.json",
+  "other": "candidate/shot.json",
+  "at": "2s",
+  "threshold": 8
+}
+```
+
+Omit `at` to check every frame. Omit `threshold` for an exact comparison.
+The tool returns the JSON report as text and accepts no output path. Use the
+CLI to save a heatmap.
+
 ## Read the report
 
 In this example a 16 by 8 scene has two changed intervals. The worst frame

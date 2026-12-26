@@ -71,6 +71,44 @@ test('uses strict per-channel RGBA thresholds and writes nothing by default', as
   assert.deepEqual(await readdir(dir), [])
 })
 
+test('measures straight RGBA through mixed opaque and translucent changes on one row', async () => {
+  const picture = (changed: boolean): Project => {
+    const dot = { type: 'rect', width: 1, height: 1, y: 3 } as const
+    return { ...scene, background: '#00000000', layers: [
+      { ...dot, id: 'first', x: 0, fill: changed ? '#090000' : '#000000' },
+      // Red changes by 8 in premultiplied bytes and 32 in the exported image.
+      { ...dot, id: 'faint', x: 4, fill: changed ? '#20000040' : '#00000040' },
+      { ...dot, id: 'pass', x: 8, fill: changed ? '#000008' : '#000000' },
+      { ...dot, id: 'last', x: 15, fill: changed ? '#000900' : '#000000' },
+      { ...dot, id: 'alpha', x: 5, y: 7, fill: changed ? '#00000019' : '#00000010' },
+    ] }
+  }
+  const result = await compare(picture(false), '.', picture(true), '.', { threshold: 8 })
+  assert.equal(result.maxChangedPixels, 4)
+  assert.deepEqual(result.bounds, { x: 0, y: 3, width: 16, height: 5 })
+  assert.deepEqual(result.affectedIds, ['first', 'faint', 'last', 'alpha'])
+})
+
+test('skipped rows leave no highlights or affected ids from earlier frames', async t => {
+  const dir = await workspace(t)
+  const heatmap = join(dir, 'worst.png')
+  const dot = { type: 'rect', width: 1, height: 1, fill: 'red' } as const
+  const middle = { ...dot, id: 'middle', x: 8, y: 4 }
+  const before = { ...scene, layers: [middle] }
+  const after = { ...scene, layers: [
+    middle, { ...middle, id: 'early', fill: 'blue', duration: 1 },
+    { ...dot, id: 'top', start: 2 }, { ...dot, id: 'bottom', start: 2, x: 15, y: 7 },
+  ] }
+  const result = await compare(before, dir, after, dir, { heatmap })
+  assert.equal(result.worstFrame, 2)
+  assert.deepEqual(result.affectedIds, ['top', 'bottom'])
+  const ctx = createCanvas(48, 8).getContext('2d')
+  ctx.drawImage(await loadImage(heatmap), 0, 0)
+  const [r, g, b] = ctx.getImageData(40, 4, 1, 1).data
+  assert.equal(r, g)
+  assert.equal(g, b)
+})
+
 test('resolves identical asset names independently and protects inputs and hard links', async t => {
   const dir = await workspace(t)
   const other = join(dir, 'after')

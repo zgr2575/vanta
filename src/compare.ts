@@ -65,30 +65,43 @@ function difference(before: Canvas, after: Canvas, threshold: number, mask: Uint
   const { width, height } = before
   const a = before.data()
   const b = after.data()
-  if (a.equals(b)) {
-    mask.fill(0)
-    return null
-  }
-  // Skia's borrowed buffers have premultiplied colors. A nonzero tolerance
-  // needs straight RGBA values, as in an exported still.
-  const left = threshold ? before.getContext('2d').getImageData(0, 0, width, height).data : a
-  const right = threshold ? after.getContext('2d').getImageData(0, 0, width, height).data : b
+  // The only unchanged frame that can need a heatmap is the first one,
+  // when the mask is already empty.
+  if (a.equals(b)) return null
+  mask.fill(0)
+  const pixelsA = new Uint32Array(a.buffer, a.byteOffset, mask.length)
+  const pixelsB = new Uint32Array(b.buffer, b.byteOffset, mask.length)
   let count = 0, x = width, y = height, lastX = -1, lastY = -1
-  for (let i = 0, p = 0; i < left.length; i += 4, p++) {
-    if (Math.abs(left[i] - right[i]) <= threshold &&
-        Math.abs(left[i + 1] - right[i + 1]) <= threshold &&
-        Math.abs(left[i + 2] - right[i + 2]) <= threshold &&
-        Math.abs(left[i + 3] - right[i + 3]) <= threshold) {
-      mask[p] = 0
-      continue
+  for (let row = 0; row < height; row++) {
+    const first = row * width
+    const start = first * 4, end = start + width * 4
+    if (a.compare(b, start, end, start, end) === 0) continue
+    let left: Uint8Array | Uint8ClampedArray = a
+    let right: Uint8Array | Uint8ClampedArray = b
+    for (let col = 0; col < width; col++) {
+      const p = first + col
+      if (pixelsA[p] === pixelsB[p]) continue
+      if (threshold) {
+        // Skia premultiplies colors. Only a translucent difference needs
+        // straight RGBA readback, and only for this row.
+        const alpha = p * 4 + 3
+        if (left === a && (a[alpha] !== 255 || b[alpha] !== 255)) {
+          left = before.getContext('2d').getImageData(0, row, width, 1).data
+          right = after.getContext('2d').getImageData(0, row, width, 1).data
+        }
+        const i = (left === a ? p : col) * 4
+        if (Math.abs(left[i] - right[i]) <= threshold &&
+            Math.abs(left[i + 1] - right[i + 1]) <= threshold &&
+            Math.abs(left[i + 2] - right[i + 2]) <= threshold &&
+            Math.abs(left[i + 3] - right[i + 3]) <= threshold) continue
+      }
+      mask[p] = 1
+      count++
+      x = Math.min(x, col)
+      y = Math.min(y, row)
+      lastX = Math.max(lastX, col)
+      lastY = row
     }
-    mask[p] = 1
-    count++
-    const col = p % width, row = Math.floor(p / width)
-    x = Math.min(x, col)
-    y = Math.min(y, row)
-    lastX = Math.max(lastX, col)
-    lastY = row
   }
   return count ? { count, bounds: { x, y, width: lastX - x + 1, height: lastY - y + 1 } } : null
 }

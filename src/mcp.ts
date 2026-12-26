@@ -1,6 +1,7 @@
-import { realpath } from 'node:fs/promises'
+﻿import { realpath } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { createInterface } from 'node:readline'
+import { compare } from './compare.js'
 import { loadProject, ProjectError } from './load.js'
 import { assets, check, diff, inspect, sheet, still } from './review.js'
 import { parseFrame } from './time.js'
@@ -8,6 +9,7 @@ import { parseFrame } from './time.js'
 const file = { type: 'string', description: 'JSON project path relative to the configured root' }
 const at = { type: 'string', description: 'Frame index or seconds, e.g. 24 or 0.8s' }
 const count = { type: 'integer', minimum: 1, maximum: 64 }
+const compareFields = { other: file, at, threshold: { type: 'integer', minimum: 0, maximum: 255 } }
 
 function tool(name: string, description: string, extra: object = {}, required = ['file']) {
   return {
@@ -23,6 +25,7 @@ const tools = [
   tool('sheet', 'Draw labeled samples across the timeline as a PNG image.', { count }),
   tool('strip', 'Draw consecutive frames starting at the specified time.', { at, count }),
   tool('diff', 'Compare layer properties and project settings by id.', { other: file }, ['file', 'other']),
+  tool('compare', 'Report changed pixels across two projects or at one frame.', compareFields, ['file', 'other']),
 ]
 
 async function localPath(root: string, base: string, name: string) {
@@ -47,7 +50,8 @@ async function open(root: string, name: string) {
   return { project, base, path }
 }
 
-async function run(root: string, name: string, args: { file: string, at?: string, count?: number, other?: string }) {
+async function run(root: string, name: string,
+  args: { file: string, at?: string, count?: number, other?: string, threshold?: number }) {
   const { project, base, path } = await open(root, args.file)
   const frame = args.at === undefined ? undefined : parseFrame(String(args.at), project.fps, project.duration)
   switch (name) {
@@ -57,6 +61,12 @@ async function run(root: string, name: string, args: { file: string, at?: string
     case 'sheet': return sheet(project, base, args.count)
     case 'strip': return sheet(project, base, args.count, frame ?? 0)
     case 'diff': return diff(project, (await open(root, args.other!)).project)
+    case 'compare': {
+      const extra = Object.keys(args).find(key => key !== 'file' && !Object.hasOwn(compareFields, key))
+      if (extra !== undefined) throw new Error(`Unexpected compare argument: ${extra}`)
+      const other = await open(root, args.other!)
+      return compare(project, base, other.project, other.base, { frame, threshold: args.threshold })
+    }
     default: throw new Error('Unknown tool')
   }
 }
@@ -87,7 +97,7 @@ export async function serve(directory: string) {
     if (method === 'initialize') {
       send(id, {
         protocolVersion: versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
-        capabilities: { tools: {} }, serverInfo: { name: 'vanta', version: '0.1.0' },
+        capabilities: { tools: {} }, serverInfo: { name: 'vanta', version: '0.2.0' },
       })
     } else if (method === 'ping') send(id, {})
     else if (method === 'tools/list') send(id, { tools })
