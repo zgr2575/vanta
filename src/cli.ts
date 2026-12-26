@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { randomUUID } from 'node:crypto'
-import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { dirname, extname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadProject, ProjectError, walk } from './load.js'
@@ -8,8 +9,9 @@ import { parseFrame } from './time.js'
 
 const help = `vanta <command> <project.json | project.ts | project.tsx>
 
-  render    -o movie.mp4 [--workers 1] [--crf 18] [--preset veryfast] [--mute]
+  render    -o movie.mp4|.webm|.mov [--workers 1] [--crf 18] [--preset veryfast] [--mute]
             [--cache dir [--chunk frames] [--part 1/3 | --join]]
+  batch     <variants.json> -o dir [--dry-run] [--cache dir] [--workers 1]
   check     [--strict] [--at frame|seconds]  Report problems, exit 1 on errors
   inspect   --at 2.5s                        List layers and bounds
   still     --at 42 -o frame.png             Export a single frame
@@ -17,9 +19,11 @@ const help = `vanta <command> <project.json | project.ts | project.tsx>
   strip     --at 42 -o frames.png [--count 9] Draw consecutive frames
   motion    <video.mp4> [--loop]             Analyze changes in a finished video
   diff      <other-project>                  Compare two compositions
+  compare   <other-project> [--at 12] [-o diff.png] [--threshold 8] [--strict]
   compile   -o scene.json                    Freeze a code project as JSON
   preview   [--port 4100]                    Start a loopback preview
   mcp       [--root dir]                     Serve local JSON tools on stdio
+  skill     [--install .agents/skills]        Read or install the embedded skill
 
 Frames start at zero. CLI results and errors are JSON. Only open trusted code.`
 
@@ -65,6 +69,7 @@ async function main() {
       workers: string, crf: string, preset: string, mute: flag,
       cache: string, chunk: string, part: string, join: flag,
       strict: flag, loop: flag, at: string, count: string, port: string, root: string,
+      'dry-run': flag, threshold: string, install: string,
     },
   })
   const [command, input, second] = positionals
@@ -73,7 +78,8 @@ async function main() {
     render: ['output', 'workers', 'crf', 'preset', 'mute', 'cache', 'part', 'chunk', 'join'],
     check: ['strict', 'at'], inspect: ['at'], still: ['at', 'output'], compile: ['output'],
     sheet: ['count', 'output'], strip: ['at', 'count', 'output'], diff: [], motion: ['loop'],
-    mcp: ['root'], preview: ['port'],
+    mcp: ['root'], preview: ['port'], skill: ['install'],
+    batch: ['output', 'cache', 'workers', 'dry-run'], compare: ['output', 'strict', 'threshold', 'at'],
   }
   if (!Object.hasOwn(allowed, command)) throw new Error(`Unknown command "${command}". Try vanta --help`)
   for (const name of Object.keys(values)) {
@@ -84,7 +90,20 @@ async function main() {
     const { serve } = await import('./mcp.js')
     return serve(resolve(values.root ?? '.'))
   }
-  if (!input || positionals.length !== (command === 'diff' ? 3 : 2)) throw new Error('Check the project arguments with vanta --help')
+  if (command === 'skill') {
+    if (input) throw new Error('Use --install to select a skills directory')
+    const source = fileURLToPath(new URL('../../skills/vanta/', import.meta.url))
+    if (!values.install) return send({ source, instructions: await readFile(join(source, 'SKILL.md'), 'utf8') })
+    const dest = resolve(values.install, 'vanta')
+    await mkdir(dirname(dest), { recursive: true })
+    await mkdir(dest) // Never merge into or overwrite a user's existing skill.
+    for (const child of await readdir(source)) {
+      await cp(join(source, child), join(dest, child), { recursive: true, force: false, errorOnExist: true })
+    }
+    return send({ installed: join(dest, 'SKILL.md') })
+  }
+  const pair = ['diff', 'batch', 'compare'].includes(command)
+  if (!input || positionals.length !== (pair ? 3 : 2)) throw new Error('Check the project arguments with vanta --help')
   file = resolve(input)
   const base = dirname(file)
 
@@ -117,9 +136,19 @@ async function main() {
     return dest
   }
 
+  if (command === 'batch') {
+    if (!values.output) throw new Error('Specify an output directory with -o')
+    const { batch } = await import('./batch.js')
+    return send(await batch(project, base, second, values.output, {
+      cache: values.cache, workers: number(values.workers), dryRun: values['dry-run'],
+    }))
+  }
   if (command === 'render') {
     const started = performance.now()
-    const dest = values.part ? undefined : await output('.mp4')
+    const ext = extname(values.output ?? 'movie.mp4').toLowerCase()
+    if (!['.mp4', '.mov', '.webm'].includes(ext)) throw new Error('Expected .mp4, .webm or .mov output')
+    if (values.cache !== undefined && ext !== '.mp4') throw new Error('Cached renders require MP4 output')
+    const dest = values.part ? undefined : await output(ext)
     const options = { workers: number(values.workers), crf: number(values.crf), preset: values.preset, mute: values.mute }
     let segments
     if (values.cache !== undefined) {
@@ -158,6 +187,19 @@ async function main() {
     case 'diff': {
       file = resolve(second)
       return send(diff(project, await loadProject(file)))
+    }
+    case 'compare': {
+      const heatmap = values.output ? await output('.png') : undefined
+      file = resolve(second)
+      const other = await loadProject(file)
+      if (heatmap && await identity(heatmap) === await identity(file)) throw new Error('Output would overwrite an input')
+      const { compare } = await import('./compare.js')
+      const report = await compare(project, base, other, dirname(file), {
+        frame: at, threshold: number(values.threshold), heatmap,
+      })
+      send(report)
+      if (values.strict && report.changedFrames) process.exitCode = 1
+      return
     }
     case 'sheet':
     case 'strip':

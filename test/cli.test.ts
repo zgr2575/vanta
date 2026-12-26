@@ -52,6 +52,35 @@ test('compilation keeps assets relative and refuses aliases of source files', as
   assert.deepEqual(run(dir, 'diff', 'in.json', 'sub/export.json').data.project, ['audio'])
 })
 
+test('the bundled skill installs with its helpers and cannot overwrite a local edit', async t => {
+  const dir = await workspace(t)
+  const command = () => run(dir, 'skill', '--install', '.agents/skills')
+  const installed = command().data.installed
+  const folder = join(dir, '.agents/skills/vanta')
+  assert.equal(installed, join(folder, 'SKILL.md'))
+  assert.equal(await readFile(installed, 'utf8'), run(dir, 'skill').data.instructions)
+  for (const script of ['sections.mjs', 'review.mjs']) {
+    assert.ok((await readFile(join(folder, 'scripts', script))).length > 0)
+  }
+  await writeFile(installed, 'local edit')
+  assert.equal(command().status, 1)
+  assert.equal(await readFile(installed, 'utf8'), 'local edit')
+})
+
+test('CLI checks visual changes and reports batch intervals before rendering', async t => {
+  const dir = await workspace(t)
+  await writeFile(join(dir, 'after.json'), JSON.stringify({ ...scene, background: 'red' }))
+  const { status, data } = run(dir, 'compare', 'in.json', 'after.json', '--strict', '-o', 'diff.png')
+  assert.equal(status, 1)
+  assert.equal(data.changedFrames, scene.duration)
+  assert.equal((await readFile(join(dir, 'diff.png'))).subarray(1, 4).toString(), 'PNG')
+  const variants = [{ name: 'day', overrides: { bar: { fill: 'green' } } }]
+  await writeFile(join(dir, 'variants.json'), JSON.stringify(variants))
+  const plan = run(dir, 'batch', 'in.json', 'variants.json', '-o', 'jobs', '--dry-run')
+  assert.equal(plan.status, 0)
+  assert.deepEqual(plan.data.variants[0].intervals, [{ start: 0, end: 10 }])
+})
+
 test('stdio serves JSON and PNG tools within a local JSON-only root', async t => {
   const dir = await workspace(t)
   await writeFile(join(dir, 'script.ts'), 'throw Error("should never run")')
