@@ -54,6 +54,7 @@ untrusted or oversized inputs out of the workspace.
 | `strip` | `file`, optional `at` and `count` | PNG of consecutive frames |
 | `still` | `file`, optional `at` | Full-resolution PNG |
 | `diff` | `file` and `other` | Property and order changes by layer id |
+| `compare` | `file`, `other`, optional `at` and `threshold` | Changed pixel counts and affected frame ranges |
 
 Use root-relative names and a string such as `"42"` or `"1.4s"` for `at`.
 Images are returned inline. Compile code outside the server with

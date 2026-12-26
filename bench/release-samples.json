@@ -1,0 +1,1579 @@
+{
+  "environment": {
+    "os": "win32 10.0.26200",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "node": "v24.14.0",
+    "ffmpeg": "8.1-essentials_build-www.gyan.dev",
+    "baseline": {
+      "version": "0.1.0",
+      "cliSha256": "dc62304267bc90319a9139f7bb80b9659c299fa23879c8a3706164335f36e303",
+      "modulesSha256": "7fa491227ed8119d022f8e7c68e02a0eed12b07e5d052fa673b41a7e1613a7fd"
+    },
+    "candidate": {
+      "version": "0.2.0",
+      "cliSha256": "b4f2a4e5afeaae0de2b62a616aeb5a33070bb589de3c37b1baa60a8bb7be5077",
+      "modulesSha256": "bfe4ef78a36efdec0b8dc0b9e285ebe0ec56dc3f3bb9a559dce38c0f05d8a44c"
+    }
+  },
+  "rounds": 3,
+  "fps": 24,
+  "frames": 48,
+  "chunk": 24,
+  "encoding": [
+    "--crf",
+    "18",
+    "--preset",
+    "veryfast",
+    "--workers",
+    "1",
+    "--mute"
+  ],
+  "fixtures": {
+    "720p": {
+      "width": 1280,
+      "height": 720,
+      "originalSha256": "bb5226471a08d7ba0437a5db6d189ef435846941064358fb0459c9291695c3cf",
+      "changedSha256": "c3522b2b3805582b9fd27597f9f8fe9b431184e78c1acc34c1405b2950bb2eaf"
+    },
+    "1080p": {
+      "width": 1920,
+      "height": 1080,
+      "originalSha256": "55d17ec411a243f42eaa22d11459b4a14b77c42985c82e03f469552b30705d21",
+      "changedSha256": "f305a5e2d4ef60fde6b4ed48a8a9e39a57c43708baa2bb389eb12941a733cf0e"
+    },
+    "4k": {
+      "width": 3840,
+      "height": 2160,
+      "originalSha256": "8322695053862e08299e335d4141cc3afe233c02bc8390742e55e0dbd5e8a924",
+      "changedSha256": "68aafeacd34b6fad1c4293614cc4ffeaf1468c7e6c82137a3ebee9b0d26191f6"
+    }
+  },
+  "elapsedMs": 73706,
+  "medians": {
+    "startup": {
+      "baselineMs": 77.639,
+      "candidateMs": 64.524,
+      "speedup": 1.203
+    },
+    "720p/continuous": {
+      "baselineMs": 376.767,
+      "candidateMs": 367.114,
+      "speedup": 1.026
+    },
+    "720p/still": {
+      "baselineMs": 195.813,
+      "candidateMs": 193.755,
+      "speedup": 1.011
+    },
+    "720p/fresh": {
+      "baselineMs": 652.198,
+      "candidateMs": 513.703,
+      "speedup": 1.27
+    },
+    "720p/repeat": {
+      "baselineMs": 88.467,
+      "candidateMs": 82.723,
+      "speedup": 1.069
+    },
+    "720p/changed": {
+      "baselineMs": 558.482,
+      "candidateMs": 427.597,
+      "speedup": 1.306
+    },
+    "1080p/continuous": {
+      "baselineMs": 593.614,
+      "candidateMs": 620.846,
+      "speedup": 0.956
+    },
+    "1080p/still": {
+      "baselineMs": 165.713,
+      "candidateMs": 237.228,
+      "speedup": 0.699
+    },
+    "1080p/fresh": {
+      "baselineMs": 805.008,
+      "candidateMs": 743.705,
+      "speedup": 1.082
+    },
+    "1080p/repeat": {
+      "baselineMs": 85.186,
+      "candidateMs": 91.251,
+      "speedup": 0.934
+    },
+    "1080p/changed": {
+      "baselineMs": 584.374,
+      "candidateMs": 585.422,
+      "speedup": 0.998
+    },
+    "4k/continuous": {
+      "baselineMs": 1572.411,
+      "candidateMs": 1697.97,
+      "speedup": 0.926
+    },
+    "4k/still": {
+      "baselineMs": 379.475,
+      "candidateMs": 370.769,
+      "speedup": 1.023
+    },
+    "4k/fresh": {
+      "baselineMs": 2170.036,
+      "candidateMs": 1733.865,
+      "speedup": 1.252
+    },
+    "4k/repeat": {
+      "baselineMs": 89.655,
+      "candidateMs": 81.736,
+      "speedup": 1.097
+    },
+    "4k/changed": {
+      "baselineMs": 1095.368,
+      "candidateMs": 975.674,
+      "speedup": 1.123
+    }
+  },
+  "samples": [
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "startup",
+      "ms": 185.675
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "startup",
+      "ms": 144.023
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "720p/continuous",
+      "ms": 877.906,
+      "bytes": 75034
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "720p/still",
+      "ms": 466.578,
+      "bytes": 46677
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "720p/fresh",
+      "ms": 1855.271,
+      "bytes": 99063,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "720p/repeat",
+      "ms": 222.447,
+      "bytes": 99063,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "720p/changed",
+      "ms": 2111.169,
+      "bytes": 99103,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "720p/continuous",
+      "ms": 1051.855,
+      "bytes": 75034
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "720p/still",
+      "ms": 752.07,
+      "bytes": 46677
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "720p/fresh",
+      "ms": 971.255,
+      "bytes": 99063,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "720p/repeat",
+      "ms": 184.608,
+      "bytes": 99063,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "720p/changed",
+      "ms": 1166.293,
+      "bytes": 99103,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "1080p/continuous",
+      "ms": 1090.157,
+      "bytes": 118551
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "1080p/still",
+      "ms": 344.568,
+      "bytes": 82288
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "1080p/fresh",
+      "ms": 930.56,
+      "bytes": 153519,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "1080p/repeat",
+      "ms": 93.315,
+      "bytes": 153519,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "1080p/changed",
+      "ms": 704.947,
+      "bytes": 153566,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "1080p/continuous",
+      "ms": 645.22,
+      "bytes": 118551
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "1080p/still",
+      "ms": 165.713,
+      "bytes": 82288
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "1080p/fresh",
+      "ms": 805.143,
+      "bytes": 153519,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "1080p/repeat",
+      "ms": 85.906,
+      "bytes": 153519,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "1080p/changed",
+      "ms": 596.396,
+      "bytes": 153566,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "4k/continuous",
+      "ms": 1952.319,
+      "bytes": 234395
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "4k/still",
+      "ms": 350.966,
+      "bytes": 174787
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "4k/fresh",
+      "ms": 2173.343,
+      "bytes": 300963,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "4k/repeat",
+      "ms": 85.224,
+      "bytes": 300963,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 1,
+      "build": "baseline",
+      "name": "4k/changed",
+      "ms": 1081.697,
+      "bytes": 301050,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "4k/continuous",
+      "ms": 1907.294,
+      "bytes": 234395
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "4k/still",
+      "ms": 433.597,
+      "bytes": 174787
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "4k/fresh",
+      "ms": 1955.022,
+      "bytes": 300963,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "4k/repeat",
+      "ms": 101.399,
+      "bytes": 300963,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 1,
+      "build": "candidate",
+      "name": "4k/changed",
+      "ms": 1216.72,
+      "bytes": 301050,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "startup",
+      "ms": 58.876
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "startup",
+      "ms": 62.722
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "720p/continuous",
+      "ms": 364.4,
+      "bytes": 75034
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "720p/still",
+      "ms": 182.679,
+      "bytes": 46677
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "720p/fresh",
+      "ms": 513.703,
+      "bytes": 99063,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "720p/repeat",
+      "ms": 71.37,
+      "bytes": 99063,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "720p/changed",
+      "ms": 343.364,
+      "bytes": 99103,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "720p/continuous",
+      "ms": 322.759,
+      "bytes": 75034
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "720p/still",
+      "ms": 131.27,
+      "bytes": 46677
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "720p/fresh",
+      "ms": 523.326,
+      "bytes": 99063,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "720p/repeat",
+      "ms": 64.339,
+      "bytes": 99063,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "720p/changed",
+      "ms": 365.667,
+      "bytes": 99103,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "1080p/continuous",
+      "ms": 467.24,
+      "bytes": 118551
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "1080p/still",
+      "ms": 153.153,
+      "bytes": 82288
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "1080p/fresh",
+      "ms": 651.119,
+      "bytes": 153519,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "1080p/repeat",
+      "ms": 66.46,
+      "bytes": 153519,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "1080p/changed",
+      "ms": 488.256,
+      "bytes": 153566,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "1080p/continuous",
+      "ms": 528.359,
+      "bytes": 118551
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "1080p/still",
+      "ms": 150.718,
+      "bytes": 82288
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "1080p/fresh",
+      "ms": 556.202,
+      "bytes": 153519,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "1080p/repeat",
+      "ms": 59.489,
+      "bytes": 153519,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "1080p/changed",
+      "ms": 363.096,
+      "bytes": 153566,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "4k/continuous",
+      "ms": 1228.076,
+      "bytes": 234395
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "4k/still",
+      "ms": 330.363,
+      "bytes": 174787
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "4k/fresh",
+      "ms": 1733.865,
+      "bytes": 300963,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "4k/repeat",
+      "ms": 64.889,
+      "bytes": 300963,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 2,
+      "build": "candidate",
+      "name": "4k/changed",
+      "ms": 975.674,
+      "bytes": 301050,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "4k/continuous",
+      "ms": 1572.411,
+      "bytes": 234395
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "4k/still",
+      "ms": 387.939,
+      "bytes": 174787
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "4k/fresh",
+      "ms": 1792.048,
+      "bytes": 300963,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "4k/repeat",
+      "ms": 89.655,
+      "bytes": 300963,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 2,
+      "build": "baseline",
+      "name": "4k/changed",
+      "ms": 1118.457,
+      "bytes": 301050,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "startup",
+      "ms": 77.639
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "startup",
+      "ms": 64.524
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "720p/continuous",
+      "ms": 376.767,
+      "bytes": 75034
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "720p/still",
+      "ms": 195.813,
+      "bytes": 46677
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "720p/fresh",
+      "ms": 652.198,
+      "bytes": 99063,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "720p/repeat",
+      "ms": 88.467,
+      "bytes": 99063,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "720p/changed",
+      "ms": 558.482,
+      "bytes": 99103,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "720p/continuous",
+      "ms": 367.114,
+      "bytes": 75034
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "720p/still",
+      "ms": 193.755,
+      "bytes": 46677
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "720p/fresh",
+      "ms": 502.263,
+      "bytes": 99063,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "720p/repeat",
+      "ms": 82.723,
+      "bytes": 99063,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "720p/changed",
+      "ms": 427.597,
+      "bytes": 99103,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "1080p/continuous",
+      "ms": 620.846,
+      "bytes": 118551
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "1080p/still",
+      "ms": 237.228,
+      "bytes": 82288
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "1080p/fresh",
+      "ms": 743.705,
+      "bytes": 153519,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "1080p/repeat",
+      "ms": 91.251,
+      "bytes": 153519,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "1080p/changed",
+      "ms": 585.422,
+      "bytes": 153566,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "1080p/continuous",
+      "ms": 593.614,
+      "bytes": 118551
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "1080p/still",
+      "ms": 203.022,
+      "bytes": 82288
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "1080p/fresh",
+      "ms": 805.008,
+      "bytes": 153519,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "1080p/repeat",
+      "ms": 85.186,
+      "bytes": 153519,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "1080p/changed",
+      "ms": 584.374,
+      "bytes": 153566,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "4k/continuous",
+      "ms": 1423.128,
+      "bytes": 234395
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "4k/still",
+      "ms": 379.475,
+      "bytes": 174787
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "4k/fresh",
+      "ms": 2170.036,
+      "bytes": 300963,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "4k/repeat",
+      "ms": 89.834,
+      "bytes": 300963,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 3,
+      "build": "baseline",
+      "name": "4k/changed",
+      "ms": 1095.368,
+      "bytes": 301050,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "4k/continuous",
+      "ms": 1697.97,
+      "bytes": 234395
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "4k/still",
+      "ms": 370.769,
+      "bytes": 174787
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "4k/fresh",
+      "ms": 1701.143,
+      "bytes": 300963,
+      "segments": {
+        "hits": 0,
+        "rendered": 2,
+        "total": 2,
+        "reused": false
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "4k/repeat",
+      "ms": 81.736,
+      "bytes": 300963,
+      "segments": {
+        "hits": 2,
+        "rendered": 0,
+        "total": 2,
+        "reused": true
+      }
+    },
+    {
+      "round": 3,
+      "build": "candidate",
+      "name": "4k/changed",
+      "ms": 959.872,
+      "bytes": 301050,
+      "segments": {
+        "hits": 1,
+        "rendered": 1,
+        "total": 2,
+        "reused": false
+      }
+    }
+  ],
+  "quality": [
+    {
+      "round": 1,
+      "name": "720p/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "c4c762d171bbd16c9f380ba3928795b31fd58e2b690575a7e6506545b2c86edd",
+      "candidateMd5ListSha256": "c4c762d171bbd16c9f380ba3928795b31fd58e2b690575a7e6506545b2c86edd"
+    },
+    {
+      "round": 1,
+      "name": "720p/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "9060c313bc0f9b06656c3d1a04a0d50eda5c51724a966ebc7ce7c6fd6a3aa8e3",
+      "candidateMd5ListSha256": "9060c313bc0f9b06656c3d1a04a0d50eda5c51724a966ebc7ce7c6fd6a3aa8e3"
+    },
+    {
+      "round": 1,
+      "name": "720p/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83",
+      "candidateMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83"
+    },
+    {
+      "round": 1,
+      "name": "720p/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83",
+      "candidateMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83"
+    },
+    {
+      "round": 1,
+      "name": "720p/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "13f3b17e681467dc2124410c6161519589e9074ccb853446f00393f11a698335",
+      "candidateMd5ListSha256": "13f3b17e681467dc2124410c6161519589e9074ccb853446f00393f11a698335"
+    },
+    {
+      "round": 1,
+      "name": "1080p/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "1c496543bd733f7145c8c35c95f61cbf0ba4c1640eb481b9ac7a539b612ab7d7",
+      "candidateMd5ListSha256": "1c496543bd733f7145c8c35c95f61cbf0ba4c1640eb481b9ac7a539b612ab7d7"
+    },
+    {
+      "round": 1,
+      "name": "1080p/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "1ded6b777aacc9cfa947c611fb76e72527d865ca4a7fd7945607d5ec7ea20782",
+      "candidateMd5ListSha256": "1ded6b777aacc9cfa947c611fb76e72527d865ca4a7fd7945607d5ec7ea20782"
+    },
+    {
+      "round": 1,
+      "name": "1080p/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c",
+      "candidateMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c"
+    },
+    {
+      "round": 1,
+      "name": "1080p/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c",
+      "candidateMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c"
+    },
+    {
+      "round": 1,
+      "name": "1080p/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "417de5a3374686268377cb497e0de6df2e27383ed3e6a48aceccb46969b8ae69",
+      "candidateMd5ListSha256": "417de5a3374686268377cb497e0de6df2e27383ed3e6a48aceccb46969b8ae69"
+    },
+    {
+      "round": 1,
+      "name": "4k/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "10a967df2024c72ede115fd39ff11c0d6519bc974d26e7ff5f4ab0ec0b3d9b97",
+      "candidateMd5ListSha256": "10a967df2024c72ede115fd39ff11c0d6519bc974d26e7ff5f4ab0ec0b3d9b97"
+    },
+    {
+      "round": 1,
+      "name": "4k/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "a81c56779182629c057ca9c58e214be39dfed586df0a033a72f615d5d33751fd",
+      "candidateMd5ListSha256": "a81c56779182629c057ca9c58e214be39dfed586df0a033a72f615d5d33751fd"
+    },
+    {
+      "round": 1,
+      "name": "4k/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae",
+      "candidateMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae"
+    },
+    {
+      "round": 1,
+      "name": "4k/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae",
+      "candidateMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae"
+    },
+    {
+      "round": 1,
+      "name": "4k/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "cdb9074df1352beb46fcf29e0dc6615d039532c2e833f7a0c0c7a16492be4a43",
+      "candidateMd5ListSha256": "cdb9074df1352beb46fcf29e0dc6615d039532c2e833f7a0c0c7a16492be4a43"
+    },
+    {
+      "round": 2,
+      "name": "720p/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "c4c762d171bbd16c9f380ba3928795b31fd58e2b690575a7e6506545b2c86edd",
+      "candidateMd5ListSha256": "c4c762d171bbd16c9f380ba3928795b31fd58e2b690575a7e6506545b2c86edd"
+    },
+    {
+      "round": 2,
+      "name": "720p/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "9060c313bc0f9b06656c3d1a04a0d50eda5c51724a966ebc7ce7c6fd6a3aa8e3",
+      "candidateMd5ListSha256": "9060c313bc0f9b06656c3d1a04a0d50eda5c51724a966ebc7ce7c6fd6a3aa8e3"
+    },
+    {
+      "round": 2,
+      "name": "720p/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83",
+      "candidateMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83"
+    },
+    {
+      "round": 2,
+      "name": "720p/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83",
+      "candidateMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83"
+    },
+    {
+      "round": 2,
+      "name": "720p/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "13f3b17e681467dc2124410c6161519589e9074ccb853446f00393f11a698335",
+      "candidateMd5ListSha256": "13f3b17e681467dc2124410c6161519589e9074ccb853446f00393f11a698335"
+    },
+    {
+      "round": 2,
+      "name": "1080p/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "1c496543bd733f7145c8c35c95f61cbf0ba4c1640eb481b9ac7a539b612ab7d7",
+      "candidateMd5ListSha256": "1c496543bd733f7145c8c35c95f61cbf0ba4c1640eb481b9ac7a539b612ab7d7"
+    },
+    {
+      "round": 2,
+      "name": "1080p/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "1ded6b777aacc9cfa947c611fb76e72527d865ca4a7fd7945607d5ec7ea20782",
+      "candidateMd5ListSha256": "1ded6b777aacc9cfa947c611fb76e72527d865ca4a7fd7945607d5ec7ea20782"
+    },
+    {
+      "round": 2,
+      "name": "1080p/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c",
+      "candidateMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c"
+    },
+    {
+      "round": 2,
+      "name": "1080p/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c",
+      "candidateMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c"
+    },
+    {
+      "round": 2,
+      "name": "1080p/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "417de5a3374686268377cb497e0de6df2e27383ed3e6a48aceccb46969b8ae69",
+      "candidateMd5ListSha256": "417de5a3374686268377cb497e0de6df2e27383ed3e6a48aceccb46969b8ae69"
+    },
+    {
+      "round": 2,
+      "name": "4k/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "10a967df2024c72ede115fd39ff11c0d6519bc974d26e7ff5f4ab0ec0b3d9b97",
+      "candidateMd5ListSha256": "10a967df2024c72ede115fd39ff11c0d6519bc974d26e7ff5f4ab0ec0b3d9b97"
+    },
+    {
+      "round": 2,
+      "name": "4k/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "a81c56779182629c057ca9c58e214be39dfed586df0a033a72f615d5d33751fd",
+      "candidateMd5ListSha256": "a81c56779182629c057ca9c58e214be39dfed586df0a033a72f615d5d33751fd"
+    },
+    {
+      "round": 2,
+      "name": "4k/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae",
+      "candidateMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae"
+    },
+    {
+      "round": 2,
+      "name": "4k/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae",
+      "candidateMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae"
+    },
+    {
+      "round": 2,
+      "name": "4k/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "cdb9074df1352beb46fcf29e0dc6615d039532c2e833f7a0c0c7a16492be4a43",
+      "candidateMd5ListSha256": "cdb9074df1352beb46fcf29e0dc6615d039532c2e833f7a0c0c7a16492be4a43"
+    },
+    {
+      "round": 3,
+      "name": "720p/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "c4c762d171bbd16c9f380ba3928795b31fd58e2b690575a7e6506545b2c86edd",
+      "candidateMd5ListSha256": "c4c762d171bbd16c9f380ba3928795b31fd58e2b690575a7e6506545b2c86edd"
+    },
+    {
+      "round": 3,
+      "name": "720p/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "9060c313bc0f9b06656c3d1a04a0d50eda5c51724a966ebc7ce7c6fd6a3aa8e3",
+      "candidateMd5ListSha256": "9060c313bc0f9b06656c3d1a04a0d50eda5c51724a966ebc7ce7c6fd6a3aa8e3"
+    },
+    {
+      "round": 3,
+      "name": "720p/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83",
+      "candidateMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83"
+    },
+    {
+      "round": 3,
+      "name": "720p/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83",
+      "candidateMd5ListSha256": "4c59fa0234c51f81a7cf8d8f354ea8451e267f4154761cd98285c9294370ca83"
+    },
+    {
+      "round": 3,
+      "name": "720p/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "13f3b17e681467dc2124410c6161519589e9074ccb853446f00393f11a698335",
+      "candidateMd5ListSha256": "13f3b17e681467dc2124410c6161519589e9074ccb853446f00393f11a698335"
+    },
+    {
+      "round": 3,
+      "name": "1080p/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "1c496543bd733f7145c8c35c95f61cbf0ba4c1640eb481b9ac7a539b612ab7d7",
+      "candidateMd5ListSha256": "1c496543bd733f7145c8c35c95f61cbf0ba4c1640eb481b9ac7a539b612ab7d7"
+    },
+    {
+      "round": 3,
+      "name": "1080p/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "1ded6b777aacc9cfa947c611fb76e72527d865ca4a7fd7945607d5ec7ea20782",
+      "candidateMd5ListSha256": "1ded6b777aacc9cfa947c611fb76e72527d865ca4a7fd7945607d5ec7ea20782"
+    },
+    {
+      "round": 3,
+      "name": "1080p/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c",
+      "candidateMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c"
+    },
+    {
+      "round": 3,
+      "name": "1080p/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c",
+      "candidateMd5ListSha256": "4e65fdf2379159967b41fb8145998b494adb677c59d5e930dbe20a897f89944c"
+    },
+    {
+      "round": 3,
+      "name": "1080p/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "417de5a3374686268377cb497e0de6df2e27383ed3e6a48aceccb46969b8ae69",
+      "candidateMd5ListSha256": "417de5a3374686268377cb497e0de6df2e27383ed3e6a48aceccb46969b8ae69"
+    },
+    {
+      "round": 3,
+      "name": "4k/continuous",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "10a967df2024c72ede115fd39ff11c0d6519bc974d26e7ff5f4ab0ec0b3d9b97",
+      "candidateMd5ListSha256": "10a967df2024c72ede115fd39ff11c0d6519bc974d26e7ff5f4ab0ec0b3d9b97"
+    },
+    {
+      "round": 3,
+      "name": "4k/still",
+      "frames": 1,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "a81c56779182629c057ca9c58e214be39dfed586df0a033a72f615d5d33751fd",
+      "candidateMd5ListSha256": "a81c56779182629c057ca9c58e214be39dfed586df0a033a72f615d5d33751fd"
+    },
+    {
+      "round": 3,
+      "name": "4k/fresh",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae",
+      "candidateMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae"
+    },
+    {
+      "round": 3,
+      "name": "4k/repeat",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae",
+      "candidateMd5ListSha256": "f468541edaad291ee44c5f2eb9fc53f266e5e6ac2afa959e49ce2137d9eb35ae"
+    },
+    {
+      "round": 3,
+      "name": "4k/changed",
+      "frames": 48,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "baselineMd5ListSha256": "cdb9074df1352beb46fcf29e0dc6615d039532c2e833f7a0c0c7a16492be4a43",
+      "candidateMd5ListSha256": "cdb9074df1352beb46fcf29e0dc6615d039532c2e833f7a0c0c7a16492be4a43"
+    }
+  ]
+}

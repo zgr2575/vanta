@@ -37,6 +37,8 @@ also checks layer-specific fields, unique ids and increasing keyframe times.
 | Layer | Settings |
 | --- | --- |
 | `rect`, `ellipse` | Required `fill`. Optional `stroke`, `strokeWidth` and rectangle corner `radius`. Use `transparent` for an outline. |
+| `path` | [SVG path data](vectors.md), gradient fills and animated stroke reveals. |
+| `mesh` | A [perspective box, card or convex solid](mesh.md) with animated depth and rotation. |
 | `group` | `children` inherit the coordinate system. Set `clip: true` to crop to the group box. Opacity applies to the composited group. |
 | `text` | Required `text`. Defaults to white 32 px sans-serif, left aligned, with a line height of 1.2 times the font size. `lineHeight` is in pixels. Use `width` with `align` or `wrap: true`. |
 | `image`, `video` | Local `src`. Use `fit` of `cover` (default), `contain` or `stretch`. |
@@ -89,6 +91,12 @@ layer runs beyond the source. Clip sound is off by default. Use a positive
 `volume` on a video with an audio stream, or define separate tracks in `audio`.
 Audio track volume defaults to 1. Mixing adds signals without normalization.
 Leave headroom when tracks overlap.
+
+Use `vanta check shot.json --media` to check stream types and trim ranges
+before a long export. `await mediaDuration(path)` gives the source duration
+in seconds. `await probeProject(project, baseDir)` returns media issues.
+For small embedded clips, `decodeSize: 'display'` can reduce memory and
+frame transfer by downsampling the footage before sending it to Skia.
 
 ```ts
 import { readFileSync } from 'node:fs'

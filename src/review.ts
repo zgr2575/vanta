@@ -77,7 +77,7 @@ export async function inspect(project: Project, base: string, frame: number) {
 
 export async function still(project: Project, base: string, frame: number) {
   const renderer = await prepare(project, base)
-  return renderer.draw(frame, await videoFrames(project, base, frame)).canvas.encode('png')
+  return renderer.draw(frame, await videoFrames(project, base, frame)).canvas.encode('png', { compressionLevel: 3 })
 }
 
 export async function sheet(project: Project, base: string, count = 9, start?: number) {
@@ -121,7 +121,7 @@ export async function sheet(project: Project, base: string, count = 9, start?: n
     // one explicitly instead of decoding the entire movie for a few stills.
     for (let i = 0; i < count; i++) paint(i, await videoFrames(project, base, frames[i]))
   }
-  return board.encode('png')
+  return board.encode('png', { compressionLevel: 3 })
 }
 
 function index(project: Project) {

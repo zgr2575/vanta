@@ -26,14 +26,16 @@ node dist/src/cli.js preview examples/orbit.tsx
 
 Open the printed local URL. Scrub with the arrow keys, play with Space and
 press **I** to inspect a layer. Saving the entry file reloads the scene.
-Preview is silent and may skip frames during playback. Export writes every
-frame and mixes audio.
+Preview is silent and may skip frames during playback. It reloads changed
+relative module imports, images, video and fonts. Save the entry file after
+editing arbitrary files read by your own code. Export writes every frame
+and mixes audio.
 
 To use Vanta in an existing Node project, install the
-[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.1.0).
+[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.2.0).
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.1.0/zgr2575-vanta-0.1.0.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.2.0/zgr2575-vanta-0.2.0.tgz
 npx vanta --help
 ```
 
@@ -70,6 +72,23 @@ Draw [paths and gradients](docs/vectors.md), export [transparent WebM or
 ProRes overlays](docs/formats.md), or [render a batch](docs/batch.md)
 from a list of text and color overrides.
 
+## Deliver a 4K film
+
+The renderer draws geometry and text again at the target resolution. The
+[camera example](examples/focus.ts) follows a moving selection and zooms
+into a named region. See [motion design](docs/motion-design.md) for the API.
+When depth helps tell the story, a [mesh layer](docs/mesh.md) can turn and
+shade a convex solid in perspective without a browser or GPU.
+
+```sh
+node dist/src/cli.js render examples/focus.ts --height 2160 --fps 60 --quality high -o out/focus.mp4
+node dist/src/cli.js render examples/focus.ts --draft --from 2s --to 4s -o out/review.mp4
+```
+
+Use `high` for a compatible BT.709 deliverable or `studio` to preserve fine
+colored edges in a 4:4:4 master. See [formats](docs/formats.md) for playback
+limits, scaling and frame-rate rules.
+
 Use the [optional React adapter](extras/react) for context and synchronous
 hooks, or [pre-render a local HTML clip](extras/html) for full CSS. The core
 has its own layer model and does not run Remotion projects directly.
@@ -81,6 +100,7 @@ Every command below returns JSON. Images go to the output path you choose.
 | Command | What to look for |
 | --- | --- |
 | `vanta check shot.json --strict` | Missing media, clipped text, low contrast and off-screen layers. Strict mode fails on warnings. |
+| `vanta check shot.json --media` | Probe streams, source lengths and trims with ffprobe. |
 | `vanta inspect shot.json --at 12` | Layer ids, bounds, opacity and text at frame 12. |
 | `vanta still shot.json --at 1s -o frame.png` | A full-resolution frame, including video. |
 | `vanta sheet shot.json -o sheet.png` | A labeled overview of the timeline. |
@@ -95,7 +115,7 @@ They skip contrast over undecoded footage. Motion analysis compares small
 grayscale frames, so subtle color changes can go undetected. Review the
 actual image before shipping.
 
-The [MCP setup](docs/agents.md) exposes six read-only inspection tools.
+The [MCP setup](docs/agents.md) exposes seven read-only inspection tools.
 Install the [agent skill](skills/vanta/SKILL.md) in a project with
 `npx vanta skill --install .agents/skills`. It starts with a storyboard and
 guides the agent through one section at a time. Each section gets its own
@@ -103,16 +123,23 @@ stills, strips, diagnostics and review note before the next one begins.
 
 ## Rendering speed
 
+The [release harness](bench/release.md) checks startup, stills, motion,
+cache hits and edits from 720p to 4K. The [0.2.0 development run](bench/release-samples.json)
+had matching decoded pixels in all 45 comparisons against 0.1.0.
+First cache fills were faster at all three resolutions. Single-worker
+continuous rendering varied, with slower 1080p and 4K results on this run.
+
 On a Windows machine with a Core i9-14900K, the median time to render a
 four-second, 720p moving title was **328 ms** in Vanta, **3,452 ms** in Remotion
 and **5,771 ms** in HyperFrames. Each trial launched a fresh CLI and finished
 an H.264 file. Startup matters in short jobs. See the [other scenes, versions
 and raw timings](bench) before extrapolating to longer projects.
 
-By default one worker reuses unchanged frames and decodes clips sequentially.
+The renderer reuses unchanged frames and decodes clips sequentially.
 Use `--draft` for a half-size review or `--encoder nvenc` to try NVIDIA
 hardware encoding. The benchmarks use CPU encoding.
-Try `--workers 4` for graphics-heavy timelines. A range with video uses one
+Long graphics renders can use up to four workers at 1440p or above and up
+to six for complex smaller scenes. Use `--workers 1` to minimize memory. A range with video uses one
 worker to avoid repeated seeks. Pass `--cache .vanta` to reuse finished chunks
 after an edit. [Split renders](docs/segments.md) can run on separate machines
 and join locally with one final audio mix.
