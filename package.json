@@ -1,6 +1,6 @@
 {
   "name": "@zgr2575/vanta",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Draw videos from TypeScript, JSX or JSON with Skia and FFmpeg.",
   "license": "MIT",
   "repository": "github:zgr2575/vanta",
@@ -19,12 +19,16 @@
     "dist/src",
     "src/project.schema.json",
     "examples",
+    "extras/native/binding.gyp",
+    "extras/native/difference.cc",
+    "extras/native/test.mjs",
     "docs",
     "skills",
     "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-schema.mjs",
+    "build:native": "node-gyp rebuild --directory extras/native && node --test extras/native/test.mjs",
     "prepare": "npm run build",
     "test": "npm run build && node --test dist/test/*.test.js",
     "vanta": "node dist/src/cli.js"

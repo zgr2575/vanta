@@ -1,4 +1,5 @@
 node_modules/
+extras/native/build/
 dist/
 .vanta/
 out/

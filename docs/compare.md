@@ -41,6 +41,27 @@ Omit `at` to check every frame. Omit `threshold` for an exact comparison.
 The tool returns the JSON report as text and accepts no output path. Use the
 CLI to save a heatmap.
 
+## Optional C++ accelerator
+
+On x64, a local Node-API module can compare 16 pixels at a time using
+SSE2. It helps most when much of the picture changes. Identical frames
+already have a fast byte check. With a nonzero threshold, changed
+translucent pixels still use Skia's straight RGBA readback.
+
+From a checkout, run `npm ci`, then `npm run build:native`. This optional
+step uses node-gyp, Python and a C++20 compiler. To build the installed
+package's copy instead, run the following from your project.
+
+```sh
+npm --prefix node_modules/@zgr2575/vanta run build:native
+```
+
+The build runs native tests. Start a new CLI or MCP process to pick up the
+module. Vanta uses its portable implementation if the module is absent or
+incompatible. Set `VANTA_NATIVE_COMPARE=0` before startup to compare behavior
+without it. The module accelerates pixel comparisons only. It has no role
+in video encoding.
+
 ## Read the report
 
 In this example a 16 by 8 scene has two changed intervals. The worst frame

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { dirname, extname, join, relative, resolve } from 'node:path'
+import { setImmediate as yieldToLoop } from 'node:timers/promises'
 import { createCanvas, type Canvas } from '@napi-rs/canvas'
 import { loadRenderer } from './export.js'
 import { activeClips, videoStream } from './media.js'
@@ -15,6 +17,21 @@ export interface CompareOptions {
 }
 
 type Box = Pick<Bounds, 'x' | 'y' | 'width' | 'height'>
+type Difference = { count: number, bounds: Box } | null
+type ComparePixels = (a: Buffer, b: Buffer, mask: Uint8Array, width: number, threshold: number) => Difference | undefined
+
+// Only load the locally built Node-API extension. A normal install contains
+// source only. Neither the input project nor cwd chooses the binary.
+function nativeKernel(): ComparePixels | undefined {
+  if (process.arch !== 'x64' || process.env.VANTA_NATIVE_COMPARE === '0') return
+  try {
+    return createRequire(import.meta.url)('../../extras/native/build/Release/vanta_compare.node').difference
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code !== 'MODULE_NOT_FOUND' && code !== 'ERR_DLOPEN_FAILED') throw error
+  }
+}
+const scan = nativeKernel()
 
 export interface CompareReport {
   framesCompared: number
@@ -61,13 +78,17 @@ async function save(dest: string, canvas: Canvas) {
   }
 }
 
-function difference(before: Canvas, after: Canvas, threshold: number, mask: Uint8Array) {
+function difference(before: Canvas, after: Canvas, threshold: number, mask: Uint8Array): Difference {
   const { width, height } = before
   const a = before.data()
   const b = after.data()
   // The only unchanged frame that can need a heatmap is the first one,
   // when the mask is already empty.
   if (a.equals(b)) return null
+  // A thresholded translucent change needs Skia's straight-color readback.
+  // Reuse both buffers on fallback, including for a partially written mask.
+  const result = scan?.(a, b, mask, width, threshold)
+  if (result !== undefined) return result
   mask.fill(0)
   const pixelsA = new Uint32Array(a.buffer, a.byteOffset, mask.length)
   const pixelsB = new Uint32Array(b.buffer, b.byteOffset, mask.length)
@@ -179,6 +200,7 @@ export async function compare(before: Project, beforeDir: string, after: Project
   const combined = { ...before, layers: [...before.layers, ...after.layers] }
   const video = activeClips(combined, start, end).length > 0
   let next = start
+  let readbackBytes = 0
   try {
     for (const { frame, repeat } of frameRuns(combined, start, end)) {
       while (video && next < frame) {
@@ -191,6 +213,13 @@ export async function compare(before: Project, beforeDir: string, after: Project
       const l = left.draw(frame, av.value, true)
       const r = right.draw(frame, bv.value, true)
       const diff = difference(l.canvas, r.canvas, threshold, mask)
+      // Canvas readback allocates two native RGBA buffers. Pure graphics can
+      // otherwise run entirely in microtasks and starve their finalizers.
+      readbackBytes += width * height * 8
+      if (readbackBytes >= 64 * 1024 * 1024) {
+        await yieldToLoop()
+        readbackBytes = 0
+      }
       if (!diff) {
         if (board && frame === start) capture(board, l.canvas, r.canvas, mask)
         continue
@@ -210,6 +239,8 @@ export async function compare(before: Project, beforeDir: string, after: Project
     }
   } finally {
     await Promise.all([a.return(undefined), b.return(undefined)])
+    // A caller can also issue a long series of one-frame comparisons.
+    if (readbackBytes) await yieldToLoop()
   }
   if (board && heatmap) await save(heatmap, board)
   return report

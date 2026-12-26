@@ -21,6 +21,9 @@ signals. They exercise the compiled JS, including the worker entry point.
 The core package installs without a browser. Keep optional dependencies in
 their own directories. [React](extras/react), [HTML](extras/html) and the
 [benchmarks](bench) each document their own installation.
+The [optional x64 comparison module](docs/compare.md#optional-c-accelerator)
+builds separately with `npm run build:native`. When changing it, test the
+normal and accelerated paths against the same scenes and thresholds.
 
 ## Where to start
 
