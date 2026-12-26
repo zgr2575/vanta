@@ -3,7 +3,10 @@ import type { Canvas, Image, SKRSContext2D } from '@napi-rs/canvas'
 import { loadResources, type Geometry } from './draw-resources.js'
 import { sample } from './time.js'
 import { createTypesetter } from './typography.js'
-import type { Bounds, Fill, Layer, Path, Picture, Project, Shadow, Shape } from './types.js'
+import { displayList } from './display-list.js'
+import { walk } from './load.js'
+import { MeshError, prepareMesh, projectMesh, type Solid } from './mesh.js'
+import type { Bounds, Fill, Layer, Mesh, Path, Picture, Project, Shadow, Shape } from './types.js'
 
 type Box = Pick<Bounds, 'x' | 'y' | 'width' | 'height'>
 type Source = Canvas | Image
@@ -68,6 +71,36 @@ function vector(ctx: SKRSContext2D, layer: Path, source: Geometry, w: number, h:
   ctx.stroke(progress < 1 ? new Path2D(path).trim(0, progress) : path)
 }
 
+function mesh(ctx: SKRSContext2D, layer: Mesh, solid: Solid, w: number, h: number, time: number) {
+  const faces = projectMesh(layer, solid, w, h, time)
+  function outline(points: [number, number][]) {
+    for (const [i, [x, y]] of points.entries()) i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+    ctx.closePath()
+  }
+  const { a, b } = ctx.getTransform()
+  ctx.lineJoin = 'round'
+  for (const { points, fill } of faces) {
+    ctx.beginPath()
+    outline(points)
+    ctx.fillStyle = paintStyle(ctx, fill, w, h)
+    ctx.fill()
+    // Anti-aliased neighbors leave a faint gap. Cover it with a hairline.
+    if (solid.opaque && faces.length > 1) {
+      ctx.strokeStyle = ctx.fillStyle
+      ctx.lineWidth = 0.75 / Math.hypot(a, b)
+      ctx.stroke()
+    }
+  }
+  const lineWidth = sample(layer.strokeWidth, time, 1)
+  if (!layer.stroke || lineWidth <= 0) return
+  // One path, so a translucent stroke does not double up on shared edges.
+  ctx.beginPath()
+  for (const { points } of faces) outline(points)
+  ctx.strokeStyle = layer.stroke
+  ctx.lineWidth = lineWidth
+  ctx.stroke()
+}
+
 function shape(ctx: SKRSContext2D, layer: Shape, w: number, h: number, time: number) {
   ctx.fillStyle = paintStyle(ctx, layer.fill, w, h)
   const radius = Math.max(0, Math.min(w / 2, h / 2, sample(layer.radius, time)))
@@ -128,6 +161,17 @@ function contrast(ctx: SKRSContext2D, swatch: SKRSContext2D, box: Box, color: st
  * before drawing another frame if you need to retain them. */
 export async function prepare(project: Project, baseDir: string) {
   const { issues, fonts, images, paths, swatch } = await loadResources(project, baseDir)
+  const meshes = new Map<string, Solid>()
+  for (const { layer, path } of walk(project.layers)) {
+    if (layer.type !== 'mesh') continue
+    try {
+      meshes.set(layer.id, prepareMesh(layer, swatch))
+    } catch (error) {
+      if (!(error instanceof MeshError)) throw error
+      const { code, field, message } = error
+      issues.push({ severity: 'error', code, id: layer.id, path: path + '/' + field, message })
+    }
+  }
   function surface() {
     const ctx = createCanvas(project.width, project.height).getContext('2d')
     ctx.lang = 'en'
@@ -135,6 +179,11 @@ export async function prepare(project: Project, baseDir: string) {
   }
   const surfaces = [surface()]
   const typeset = createTypesetter(fonts)
+  // Keep at most 48 MiB of extra backing stores, even when a long project
+  // contains hundreds of distinct sections.
+  const slots = Math.min(4, Math.floor((48 * 1024 ** 2) / (project.width * project.height * 4)))
+  const visibleLayers = displayList(project.layers, slots)
+  const invalidColors = new Set(issues.filter(issue => issue.code === 'invalid-color').map(issue => issue.id))
   const viewport = { x: 0, y: 0, width: project.width, height: project.height }
 
   function draw(frame: number, videos?: Map<string, Source>, inspect = false) {
@@ -147,16 +196,66 @@ export async function prepare(project: Project, baseDir: string) {
     const unresolved: Box[] = []
     const root = surfaces[0]
     root.clearRect(0, 0, project.width, project.height)
-    root.fillStyle = project.background ?? '#000'
-    root.fillRect(0, 0, project.width, project.height)
+    if (project.background !== 'transparent') {
+      root.fillStyle = project.background ?? '#000'
+      root.fillRect(0, 0, project.width, project.height)
+    }
+
+    function paintList(list: Layer[], t: number, w: number, h: number, clip: Box, depth: number,
+      opacity: number, ctx: SKRSContext2D) {
+      for (const item of inspect || ctx !== surfaces[depth] ? list : visibleLayers(list, t)) {
+        // Untransformed chart bars can use the root coordinate system
+        // directly without saving and restoring canvas state for each bar.
+        if (!inspect && list === project.layers && item.type === 'rect' && typeof item.fill === 'string'
+          && !item.stroke && !item.radius && !item.shadow && !item.rotation
+          && item.scale === undefined && item.opacity === undefined) {
+          const local = t - (item.start ?? 0)
+          if (local < 0 || local >= (item.duration ?? Infinity)) continue
+          const width = sample(item.width, local, w)
+          const height = sample(item.height, local, h)
+          if (width > 0 && height > 0) {
+            ctx.fillStyle = item.fill
+            ctx.fillRect(sample(item.x, local), sample(item.y, local), width, height)
+          }
+          continue
+        }
+        if (item.type !== 'recording') {
+          paint(item, t, w, h, clip, depth, opacity, ctx)
+          continue
+        }
+        // Record in device coordinates. Replaying the vector operations keeps
+        // anti-aliasing and source-over blending intact, unlike a bitmap cache.
+        if (item.canvas === undefined) {
+          const matrix = ctx.getTransform()
+          // Reconstructing a rotated or fractional ancestor matrix changes
+          // Skia's rounding at anti-aliased edges. Paint those runs directly.
+          if (matrix.b || matrix.c || ![matrix.a, matrix.d, matrix.e, matrix.f].every(Number.isInteger)) {
+            item.canvas = null
+          } else {
+            const recorder = surface()
+            recorder.setTransform(matrix)
+            for (const layer of item.layers) paint(layer, t, w, h, clip, depth, opacity, recorder)
+            item.canvas = recorder.canvas
+          }
+        }
+        if (!item.canvas) {
+          for (const layer of item.layers) paint(layer, t, w, h, clip, depth, opacity, ctx)
+          continue
+        }
+        ctx.save()
+        ctx.resetTransform()
+        ctx.drawCanvas(item.canvas, 0, 0)
+        ctx.restore()
+      }
+    }
 
     function paint(layer: Layer, parentTime: number, parentWidth: number, parentHeight: number,
-      clip: Box, depth = 0, inheritedOpacity = 1) {
+      clip: Box, depth: number, inheritedOpacity: number, ctx: SKRSContext2D) {
       const t = parentTime - (layer.start ?? 0)
       if (t < 0 || t >= (layer.duration ?? Infinity)) return
       // addColorStop throws for invalid CSS. Inspection still needs to return
       // the precise stop location collected during resource loading.
-      if (inspect && issues.some(issue => issue.id === layer.id && issue.code === 'invalid-color')) return
+      if (inspect && invalidColors.has(layer.id)) return
       const alpha = Math.min(1, sample(layer.opacity, t, 1))
       const scale = sample(layer.scale, t, 1)
       if (alpha <= 0 || scale === 0) return
@@ -164,21 +263,24 @@ export async function prepare(project: Project, baseDir: string) {
       const fontSize = layer.type === 'text' ? sample(layer.fontSize, t, 32) : 0
       if (layer.type === 'text' && fontSize <= 0) return
 
-      const ctx = surfaces[depth]
       ctx.save()
       try {
         const layout = layer.type === 'text' ? typeset(ctx, layer, fontSize, width) : undefined
         const geometry = layer.type === 'path' ? paths.get(layer.d) : undefined
         if (layer.type === 'path' && !geometry) return
+        const solid = layer.type === 'mesh' ? meshes.get(layer.id) : undefined
+        if (layer.type === 'mesh' && !solid) return
         const w = width ?? geometry?.width ?? layout?.width ?? parentWidth
         const h = sample(layer.height, t, geometry?.height ?? layout?.height ?? parentHeight)
         if (w <= 0 || h <= 0) return
         const angle = sample(layer.rotation, t)
-        ctx.translate(sample(layer.x, t, geometry?.x), sample(layer.y, t, geometry?.y))
+        const x = sample(layer.x, t, geometry?.x)
+        const y = sample(layer.y, t, geometry?.y)
+        if (x || y) ctx.translate(x, y)
         if (angle || scale !== 1) {
           ctx.translate(w / 2, h / 2)
-          ctx.rotate(angle * Math.PI / 180)
-          ctx.scale(scale, scale)
+          if (angle) ctx.rotate(angle * Math.PI / 180)
+          if (scale !== 1) ctx.scale(scale, scale)
           ctx.translate(-w / 2, -h / 2)
         }
         if (alpha < 1) ctx.globalAlpha = alpha
@@ -216,6 +318,18 @@ export async function prepare(project: Project, baseDir: string) {
           }
         }
 
+        // Paint overlapping parts at full opacity, then fade the result once.
+        function isolate(paintParts: (buffer: SKRSContext2D) => void) {
+          const buffer = surfaces[depth + 1] ??= surface()
+          buffer.resetTransform()
+          buffer.clearRect(0, 0, project.width, project.height)
+          buffer.save()
+          buffer.setTransform(ctx.getTransform())
+          paintParts(buffer)
+          buffer.restore()
+          ctx.resetTransform()
+        }
+
         switch (layer.type) {
           case 'group':
             if (layer.clip) {
@@ -224,18 +338,13 @@ export async function prepare(project: Project, baseDir: string) {
               ctx.clip()
             }
             if (alpha === 1 && !layer.shadow) {
-              for (const child of layer.children) paint(child, t, w, h, clip, depth, opacity)
+              paintList(layer.children, t, w, h, clip, depth, opacity, ctx)
             } else {
               // Fade the complete group once. Fading each child individually
               // lets covered layers show through during a crossfade.
-              const buffer = surfaces[depth + 1] ??= surface()
-              buffer.resetTransform()
-              buffer.clearRect(0, 0, project.width, project.height)
-              buffer.setTransform(ctx.getTransform())
-              for (const child of layer.children) paint(child, t, w, h, clip, depth + 1, opacity)
-              ctx.resetTransform()
+              isolate(buffer => paintList(layer.children, t, w, h, clip, depth + 1, opacity, buffer))
               if (layer.shadow) setShadow(ctx, layer.shadow)
-              ctx.drawImage(buffer.canvas, 0, 0)
+              ctx.drawImage(surfaces[depth + 1].canvas, 0, 0)
             }
             break
           case 'rect':
@@ -246,6 +355,13 @@ export async function prepare(project: Project, baseDir: string) {
           case 'path':
             if (layer.shadow) setShadow(ctx, layer.shadow)
             vector(ctx, layer, geometry!, w, h, t)
+            break
+          case 'mesh':
+            if (alpha === 1) mesh(ctx, layer, solid!, w, h, t)
+            else {
+              isolate(buffer => mesh(buffer, layer, solid!, w, h, t))
+              ctx.drawImage(surfaces[depth + 1].canvas, 0, 0)
+            }
             break
           case 'text': {
             const { lines, lineHeight } = layout!
@@ -270,7 +386,7 @@ export async function prepare(project: Project, baseDir: string) {
       }
     }
 
-    for (const layer of project.layers) paint(layer, frame, project.width, project.height, viewport)
+    paintList(project.layers, frame, project.width, project.height, viewport, 0, 1, root)
     return { canvas: root.canvas, bounds, issues: diagnostics }
   }
 

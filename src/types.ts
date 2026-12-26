@@ -59,6 +59,25 @@ export interface Path extends Base {
   lineJoin?: 'miter' | 'round' | 'bevel'
   shadow?: Shadow
 }
+/** A small convex solid in perspective. The default geometry is a box. */
+export interface Mesh extends Base {
+  type: 'mesh'
+  /** Points in any unit: x right, y down, z toward the viewer. Fitted to the layer's size. */
+  vertices?: [x: number, y: number, z: number][]
+  /** Vertex indices in order around each flat convex face. Either direction works. */
+  faces?: number[][]
+  /** Size along z in pixels. Defaults to the smaller of width and height. */
+  depth?: Scalar
+  /** Degrees. Positive values tip the top edge away from the viewer. */
+  rotateX?: Scalar
+  /** Degrees. Positive values turn the right edge away. Applied before rotateX. */
+  rotateY?: Scalar
+  /** Camera distance in pixels. Smaller values exaggerate depth. */
+  perspective?: Scalar
+  fill?: Fill
+  stroke?: string
+  strokeWidth?: Scalar
+}
 export interface Label extends Base {
   type: 'text'
   text: string
@@ -74,11 +93,13 @@ export interface Picture extends Base {
   type: 'image' | 'video'
   src: string
   fit?: 'cover' | 'contain' | 'stretch'
+  /** Video only. Downsample large clips before moving pixels to the canvas. */
+  decodeSize?: 'source' | 'display'
   /** Start offset in source seconds. Video audio is opt-in. */
   trim?: number
   volume?: number
 }
-export type Layer = Group | Shape | Path | Label | Picture
+export type Layer = Group | Shape | Path | Mesh | Label | Picture
 export interface Track {
   src: string
   start?: number

@@ -23,19 +23,23 @@ export async function loadResources(project: Project, baseDir: string) {
   const images = new Map<string, Image>()
   const paths = new Map<string, Geometry>()
   const swatch = createCanvas(1, 1).getContext('2d')
+  const validColors = new Set<string>()
 
   // Invalid CSS assignments leave the previous fillStyle in place. Try two
   // starting colors so that valid black and white are accepted too.
   function checkColor(value: string | undefined, path: string, id?: string) {
-    if (value === undefined) return
+    if (value === undefined || validColors.has(value)) return
     swatch.fillStyle = '#000'
     swatch.fillStyle = value
-    if (swatch.fillStyle !== '#000000') return
-    swatch.fillStyle = '#fff'
-    swatch.fillStyle = value
-    if (swatch.fillStyle === '#ffffff') {
-      issues.push({ severity: 'error', code: 'invalid-color', path, id, message: `Invalid color "${value}"` })
+    if (swatch.fillStyle === '#000000') {
+      swatch.fillStyle = '#fff'
+      swatch.fillStyle = value
+      if (swatch.fillStyle === '#ffffff') {
+        issues.push({ severity: 'error', code: 'invalid-color', path, id, message: `Invalid color "${value}"` })
+        return
+      }
     }
+    validColors.add(value)
   }
 
   checkColor(project.background, '/background')

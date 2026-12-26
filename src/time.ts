@@ -13,16 +13,24 @@ export function sample(value: Scalar | undefined, frame: number, fallback = 0): 
   if (value === undefined) return fallback
   if (typeof value === 'number') return value
   const { keyframes: keys, ease = 'linear' } = value
-  if (frame <= keys[0][0]) return keys[0][1]
+  const first = keys[0]
+  if (frame <= first[0]) return first[1]
   let left = 0
-  let right = keys.length
+  let right = keys.length - 1
+  if (!(frame < keys[right][0])) return keys[right][1]
+  // animate() and baked tracks have one key per frame. Check the candidate
+  // interval directly so sparse or edited tracks still use binary search.
+  const index = Math.floor(frame - first[0])
+  if (index < right && keys[index][0] <= frame && frame < keys[index + 1][0]) {
+    left = index
+    right = index + 1
+  }
   while (right - left > 1) {
     const mid = (left + right) >>> 1
     if (frame < keys[mid][0]) right = mid
     else left = mid
   }
   const [start, a] = keys[left]
-  if (right === keys.length) return a
   const [end, b] = keys[right]
   return a + (b - a) * curves[ease]((frame - start) / (end - start))
 }
