@@ -12,6 +12,23 @@ starting the next section. Review the complete export after assembly.**
 Use `vanta` or `node dist/src/cli.js` from a built checkout. Run commands at the
 project root. Set `$SKILL` to this skill's directory for the Node helpers.
 
+**Use the native motion kit while directing.** Before settling on the look,
+read [library](references/library.md), list the options and inspect the
+signatures that fit the story. These are working components, available
+directly from `@zgr2575/vanta/kit` without a browser.
+
+```sh
+node "$SKILL/scripts/library.mjs"
+node "$SKILL/scripts/library.mjs" --show screenshotFocus
+node "$SKILL/scripts/library.mjs" --category turns
+```
+
+Choose the mechanics after researching the product. Plan how the camera
+finds a detail, how a control responds, which shape carries the viewer to
+the next shot and how the result escapes the interface. A simple cut can
+work better than a complex effect. Never force a cursor, mesh or transition
+to satisfy a checklist. Put the saved time into the art and the story.
+
 ## A product name is enough to start
 
 For a SaaS explainer, promo, launch, update, teaser or ad, own the complete

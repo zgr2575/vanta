@@ -32,10 +32,10 @@ editing arbitrary files read by your own code. Export writes every frame
 and mixes audio.
 
 To use Vanta in an existing Node project, install the
-[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.2.1).
+[release tarball](https://github.com/zgr2575/vanta/releases/tag/v0.3.0).
 
 ```sh
-npm install https://github.com/zgr2575/vanta/releases/download/v0.2.1/zgr2575-vanta-0.2.1.tgz
+npm install https://github.com/zgr2575/vanta/releases/download/v0.3.0/zgr2575-vanta-0.3.0.tgz
 npx vanta --help
 ```
 
@@ -71,6 +71,27 @@ Nest layers in groups to share a transform, mask or time range. The
 Draw [paths and gradients](docs/vectors.md), export [transparent WebM or
 ProRes overlays](docs/formats.md), or [render a batch](docs/batch.md)
 from a list of text and color overrides.
+
+## Build motion from components
+
+The optional `@zgr2575/vanta/kit` entry point exports native scene builders.
+They emit ordinary layers and keyframes, so the CLI, viewer and workers all
+render the same data. The core runtime needs no browser or React installation.
+
+| What you need | Where to start |
+| --- | --- |
+| A camera move between real controls | [Camera tracks, framing and parallax](docs/kit/camera.md) |
+| An interaction that lands on the right frame | [Cursor, selection, scroll and UI builds](docs/kit/ui.md) |
+| Copy that rolls, types or makes room for a new word | [Typography](docs/kit/type.md) |
+| A cut carried by a moving subject | [Transitions](docs/kit/turns.md) and [masks](docs/masks.md) |
+| A turning device, a folding package or a stack of pages | [3D objects](docs/kit/objects.md) |
+| Depth, a moving highlight or a brand reveal | [Effects](docs/kit/effects.md) |
+| A custom pace or a brief hold | [Timing](docs/kit/timing.md) |
+| A low music bed under a voice and precise contact sounds | [Sound](docs/kit/audio.md) |
+
+Search by job with `node skills/vanta/scripts/library.mjs camera` or inspect
+a signature with `node skills/vanta/scripts/library.mjs --show typedText`.
+See [third-party notices](THIRD-PARTY-NOTICES.txt) for the motion sources.
 
 ## Deliver a 4K film
 
