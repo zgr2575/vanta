@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-const categories = ['type', 'ui', 'turns', 'camera', 'objects', 'effects', 'timing', 'audio']
+const categories = ['type', 'ui', 'turns', 'camera', 'objects', 'filaments', 'effects', 'timing', 'audio']
 const usage = 'node library.mjs [keyword] [--category ' + categories.join('|') + '] [--show name]'
 const packageName = '@zgr2575/vanta'
 const read = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')

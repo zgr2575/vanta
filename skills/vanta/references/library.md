@@ -23,6 +23,7 @@ Use `--category` to filter or disambiguate a name.
 | `turns` | Which feature of the outgoing frame leads into the next? |
 | `camera` | What sends the eye to the new location? |
 | `objects` | Would a change of angle reveal something important? |
+| `filaments` | Could the product's data or geometry become a moving drawing? |
 | `effects` | What should stand out, and when can the emphasis end? |
 | `timing` | Which action sets the pace for the rest of this move? |
 | `audio` | Which contact or change of state should the viewer hear? |
