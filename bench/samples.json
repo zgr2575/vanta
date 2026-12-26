@@ -1,0 +1,175 @@
+{
+  "environment": {
+    "os": "win32 10.0.26200",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "node": "v24.14.0",
+    "ffmpeg": "8.1-essentials_build-www.gyan.dev",
+    "vanta": "0.1.0",
+    "remotion": "4.0.551",
+    "hyperframes": "0.10.73"
+  },
+  "samples": [
+    {
+      "round": 1,
+      "engine": "remotion",
+      "name": "text",
+      "ms": 3426
+    },
+    {
+      "round": 1,
+      "engine": "hyperframes",
+      "name": "text",
+      "ms": 4955
+    },
+    {
+      "round": 1,
+      "engine": "vanta",
+      "name": "text",
+      "ms": 323
+    },
+    {
+      "round": 1,
+      "engine": "remotion",
+      "name": "chart",
+      "ms": 3382
+    },
+    {
+      "round": 1,
+      "engine": "hyperframes",
+      "name": "chart",
+      "ms": 5209
+    },
+    {
+      "round": 1,
+      "engine": "vanta",
+      "name": "chart",
+      "ms": 368
+    },
+    {
+      "round": 1,
+      "engine": "remotion",
+      "name": "overlay",
+      "ms": 4091
+    },
+    {
+      "round": 1,
+      "engine": "hyperframes",
+      "name": "overlay",
+      "ms": 5750
+    },
+    {
+      "round": 1,
+      "engine": "vanta",
+      "name": "overlay",
+      "ms": 895
+    },
+    {
+      "round": 2,
+      "engine": "hyperframes",
+      "name": "text",
+      "ms": 5534
+    },
+    {
+      "round": 2,
+      "engine": "vanta",
+      "name": "text",
+      "ms": 362
+    },
+    {
+      "round": 2,
+      "engine": "remotion",
+      "name": "text",
+      "ms": 3553
+    },
+    {
+      "round": 2,
+      "engine": "hyperframes",
+      "name": "chart",
+      "ms": 5998
+    },
+    {
+      "round": 2,
+      "engine": "vanta",
+      "name": "chart",
+      "ms": 391
+    },
+    {
+      "round": 2,
+      "engine": "remotion",
+      "name": "chart",
+      "ms": 3671
+    },
+    {
+      "round": 2,
+      "engine": "hyperframes",
+      "name": "overlay",
+      "ms": 6287
+    },
+    {
+      "round": 2,
+      "engine": "vanta",
+      "name": "overlay",
+      "ms": 993
+    },
+    {
+      "round": 2,
+      "engine": "remotion",
+      "name": "overlay",
+      "ms": 4291
+    },
+    {
+      "round": 3,
+      "engine": "vanta",
+      "name": "text",
+      "ms": 339
+    },
+    {
+      "round": 3,
+      "engine": "remotion",
+      "name": "text",
+      "ms": 3467
+    },
+    {
+      "round": 3,
+      "engine": "hyperframes",
+      "name": "text",
+      "ms": 6354
+    },
+    {
+      "round": 3,
+      "engine": "vanta",
+      "name": "chart",
+      "ms": 365
+    },
+    {
+      "round": 3,
+      "engine": "remotion",
+      "name": "chart",
+      "ms": 3465
+    },
+    {
+      "round": 3,
+      "engine": "hyperframes",
+      "name": "chart",
+      "ms": 5434
+    },
+    {
+      "round": 3,
+      "engine": "vanta",
+      "name": "overlay",
+      "ms": 886
+    },
+    {
+      "round": 3,
+      "engine": "remotion",
+      "name": "overlay",
+      "ms": 4124
+    },
+    {
+      "round": 3,
+      "engine": "hyperframes",
+      "name": "overlay",
+      "ms": 6174
+    }
+  ]
+}
