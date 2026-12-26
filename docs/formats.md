@@ -53,3 +53,16 @@ Without it, the default FFmpeg decoder may drop transparency.
 MP4 and WebM support `--crf` from 0 to 51, with a default of 18. Lower values
 favor quality and usually increase file size. MOV uses the fixed ProRes 4444
 profile. The `--preset` flag and [cached segments](segments.md) require MP4.
+
+## Fast reviews and hardware encoding
+
+Pass `--draft` to render at half size with even dimensions and the same frame
+and audio timing. This saves work in drawing, frame transfer and encoding.
+Media layers still decode at their source resolution. Review final type and
+fine lines again at delivery size.
+
+For MP4, `--encoder nvenc` selects NVIDIA H.264 hardware encoding on compatible
+systems. It requires an FFmpeg build with `h264_nvenc` and a working driver.
+It uses CQ 19 and preset p4 by default. Omit `--crf` and `--cache`. Hardware
+encoding changes compression and can start more slowly on short clips.
+The default is CPU x264. Compare both on your own project.

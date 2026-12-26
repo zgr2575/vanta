@@ -10,7 +10,7 @@ import { parseFrame } from './time.js'
 const help = `vanta <command> <project.json | project.ts | project.tsx>
 
   render    -o movie.mp4|.webm|.mov [--workers 1] [--crf 18] [--preset veryfast] [--mute]
-            [--cache dir [--chunk frames] [--part 1/3 | --join]]
+            [--draft] [--encoder nvenc] [--cache dir [--chunk frames] [--part 1/3 | --join]]
   batch     <variants.json> -o dir [--dry-run] [--cache dir] [--workers 1]
   check     [--strict] [--at frame|seconds]  Report problems, exit 1 on errors
   inspect   --at 2.5s                        List layers and bounds
@@ -70,12 +70,13 @@ async function main() {
       cache: string, chunk: string, part: string, join: flag,
       strict: flag, loop: flag, at: string, count: string, port: string, root: string,
       'dry-run': flag, threshold: string, install: string,
+      draft: flag, encoder: string,
     },
   })
   const [command, input, second] = positionals
   if (values.help || !command || command === 'help') return console.log(help)
   const allowed: Record<string, string[]> = {
-    render: ['output', 'workers', 'crf', 'preset', 'mute', 'cache', 'part', 'chunk', 'join'],
+    render: ['output', 'workers', 'crf', 'preset', 'mute', 'cache', 'part', 'chunk', 'join', 'draft', 'encoder'],
     check: ['strict', 'at'], inspect: ['at'], still: ['at', 'output'], compile: ['output'],
     sheet: ['count', 'output'], strip: ['at', 'count', 'output'], diff: [], motion: ['loop'],
     mcp: ['root'], preview: ['port'], skill: ['install'],
@@ -146,22 +147,28 @@ async function main() {
   if (command === 'render') {
     const started = performance.now()
     const ext = extname(values.output ?? 'movie.mp4').toLowerCase()
+    const encoder = values.encoder ?? 'x264'
+    if (encoder !== 'nvenc' && encoder !== 'x264') throw new Error('Expected --encoder nvenc or x264')
+    if (values.encoder && ext !== '.mp4') throw new Error('--encoder requires MP4 output')
+    if (values.cache !== undefined && encoder !== 'x264') throw new Error('Cached renders require x264')
+    const target = values.draft ? (await import('./export.js')).draft(project) : project
     if (!['.mp4', '.mov', '.webm'].includes(ext)) throw new Error('Expected .mp4, .webm or .mov output')
     if (values.cache !== undefined && ext !== '.mp4') throw new Error('Cached renders require MP4 output')
     const dest = values.part ? undefined : await output(ext)
     const options = { workers: number(values.workers), crf: number(values.crf), preset: values.preset, mute: values.mute }
     let segments
     if (values.cache !== undefined) {
-      const { renderSegments } = await import('./segments.js')
-      segments = await renderSegments(project, base, dest ?? '', {
+      const { renderCached } = await import('./reuse.js')
+      segments = await renderCached(target, base, dest ?? '', {
         ...options, cache: values.cache, chunk: number(values.chunk), part: values.part, join: values.join,
       })
     } else {
       if (values.chunk !== undefined || values.part !== undefined || values.join) throw new Error('Segment options require --cache')
       const { renderRange } = await import('./export.js')
-      await renderRange(project, base, dest!, options)
+      await renderRange(target, base, dest!, { ...options, encoder })
     }
-    return send({ output: dest, frames: project.duration, segments, elapsedMs: Math.round(performance.now() - started) })
+    return send({ output: dest, width: target.width, height: target.height, frames: target.duration, segments,
+      elapsedMs: Math.round(performance.now() - started) })
   }
   if (command === 'compile') {
     const dest = await output('.json')

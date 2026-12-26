@@ -6,6 +6,14 @@ Pass a writable cache directory to keep finished video chunks between renders.
 vanta render demo.json -o out.mp4 --cache .vanta
 ```
 
+The CLI cache also keeps the finished movie in `exports/`. An exact repeat
+hashes the scene, supplied assets, audio and export settings, verifies the
+saved MP4 against its checksum and writes an independent copy to the requested
+path. When `segments.reused` is true, FFmpeg did not run. The first cache fill
+takes extra time and disk space. Omit `--cache` for a one-off job.
+Use `renderCached` for this behavior in Node and `renderSegments` for chunks
+only. Part and join operations always work directly with the chunks.
+
 Run the same command after an edit. Vanta checks the cached chunks, renders any
 that are missing or changed, then joins them in frame order. The CLI reports
 `segments.hits`, `segments.rendered` and `segments.total` for the chunks assigned
@@ -55,7 +63,9 @@ children recursively. A change to a layer's keyframes invalidates every chunk
 where that layer is active. Vanta hashes the bytes of referenced images, videos
 and declared fonts on each run, so replacing a file in place counts as an edit.
 Keep inputs fixed during a render. System font files and tool versions are
-outside the key. Use a fresh cache when those change.
+outside the key. Use a fresh cache when those change. Exact movie reuse also
+checks platform and architecture. Keep assets in ordinary local files and
+reference all dependencies explicitly.
 
 Chunks are silent H.264 MP4 files. FFmpeg copies the encoded video packets
 and mixes audio once for the full timeline. You can change audio tracks,

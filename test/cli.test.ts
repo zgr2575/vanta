@@ -81,6 +81,19 @@ test('CLI checks visual changes and reports batch intervals before rendering', a
   assert.deepEqual(plan.data.variants[0].intervals, [{ start: 0, end: 10 }])
 })
 
+test('draft output preserves the timeline and honors encoder and cache limits', async t => {
+  const dir = await workspace(t)
+  const render = (...args: string[]) => run(dir, 'render', 'in.json', '-o', 'test.mp4', ...args)
+  const first = render('--draft', '--cache', 'cache')
+  assert.equal(first.status, 0)
+  assert.equal(first.data.width, 80)
+  assert.equal(first.data.height, 46)
+  assert.equal(first.data.frames, scene.duration)
+  assert.equal(render('--draft', '--cache', 'cache').data.segments.reused, true)
+  assert.equal(render('--encoder', 'nvenc', '--cache', 'cache').status, 1)
+  assert.equal(render('--encoder', 'invalid').status, 1)
+})
+
 test('stdio serves JSON and PNG tools within a local JSON-only root', async t => {
   const dir = await workspace(t)
   await writeFile(join(dir, 'script.ts'), 'throw Error("should never run")')

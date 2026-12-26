@@ -19,6 +19,7 @@ export interface RenderOptions {
   crf?: number
   preset?: string
   mute?: boolean
+  encoder?: 'x264' | 'nvenc'
 }
 
 export async function loadRenderer(project: Project, baseDir: string) {
@@ -28,8 +29,16 @@ export async function loadRenderer(project: Project, baseDir: string) {
   return renderer
 }
 
-function encoding(outputPath: string, { crf, preset }: RenderOptions) {
+function encoding(outputPath: string, { crf, preset, encoder = 'x264' }: RenderOptions) {
   const ext = extname(outputPath).toLowerCase()
+  if (encoder === 'nvenc') {
+    if (ext !== '.mp4') throw new Error('NVENC requires MP4 output')
+    if (crf !== undefined) throw new Error('NVENC uses constant quality 19. Omit --crf.')
+    return {
+      format: 'yuv420p', audio: 'aac',
+      video: ['-c:v', 'h264_nvenc', '-preset', preset ?? 'p4', '-cq', '19', '-b:v', '0'],
+    } as const
+  }
   if (preset !== undefined && ext !== '.mp4') throw new Error('The encoder preset applies only to MP4')
   if (ext === '.mov') {
     if (crf !== undefined) throw new Error('ProRes 4444 uses a fixed profile. Omit CRF for MOV output.')
@@ -52,6 +61,30 @@ function encoding(outputPath: string, { crf, preset }: RenderOptions) {
     format: 'yuv420p', audio: 'aac',
     video: ['-c:v', 'libx264', '-crf', String(quality), '-preset', preset ?? 'veryfast'],
   } as const
+}
+
+/** A proxy keeps the original coordinate system, line breaks and media clock. */
+export function draft(project: Project): Project {
+  const width = Math.ceil(project.width / 4) * 2
+  const height = Math.ceil(project.height / 4) * 2
+  const ids = new Set<string>()
+  function collect(layers: Project['layers']) {
+    for (const layer of layers) {
+      ids.add(layer.id)
+      if (layer.type === 'group') collect(layer.children)
+    }
+  }
+  collect(project.layers)
+  let id = 'vanta-draft'
+  while (ids.has(id)) id += '-'
+  return {
+    ...project, width, height,
+    layers: [{
+      type: 'group', id, width: project.width, height: project.height,
+      x: (width - project.width) / 2, y: (height - project.height) / 2,
+      scale: 0.5, children: project.layers,
+    }],
+  }
 }
 
 // Skia stores premultiplied RGBA. Alpha-capable codecs need straight colors,
