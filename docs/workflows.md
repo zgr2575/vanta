@@ -149,7 +149,9 @@ Use `--draft` for a half-size review or `--encoder nvenc` to try NVIDIA
 hardware encoding. The benchmarks use CPU encoding.
 Long graphics renders can use up to four workers at 1440p or above and up
 to six for complex smaller scenes. Use `--workers 1` to minimize memory. A range with video uses one
-worker to avoid repeated seeks. Pass `--cache .vanta` to reuse finished chunks
+worker to avoid repeated seeks. Independent video clocks can feed that
+worker concurrently. Identical placements share one decode, and each
+clock still reads its own frames in order. Pass `--cache .vanta` to reuse finished chunks
 after an edit. [Split renders](segments.md) can run on separate machines
 and join locally with one final audio mix.
 

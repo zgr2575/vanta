@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { ChildProcess, execFileSync } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { activeClips, audioMix, videoFrames, videoStream } from '../src/media.js'
+import { renderRange } from '../src/export.js'
 import type { Picture, Project } from '../src/types.js'
 
 const clip: Picture = { id: 'take', type: 'video', src: 'source.mov' }
@@ -101,6 +102,63 @@ test('identical clocks share a canvas, trims do not, and skipped clips never ope
     assert.notEqual(frames.get('take'), frames.get('late'))
     assert.ok(!frames.has('missing'))
   }
+})
+
+test('independent readers keep source order, share matching clocks and release early', async t => {
+  const dir = await footage(t)
+  const tiles = Array.from({ length: 10 }, (_, i) => ({ ...clip, id: 'tile' + i, trim: i / 24 }))
+  const scene = { ...project, layers: [...tiles, { ...tiles[2], id: 'copy' }] }
+  const stream = videoStream(scene, dir, 0, 7)
+  try {
+    for (let frame = 0; frame < 3; frame++) {
+      const item = await stream.next()
+      assert.equal(item.done, false)
+      const images = item.value!
+      // Repeated placements belong to their original decoder's channel.
+      assert.deepEqual([...images.keys()], tiles.flatMap(l => l.id === 'tile2' ? [l.id, 'copy'] : [l.id]))
+      assert.equal(images.get('copy'), images.get('tile2'))
+      for (const [i, tile] of tiles.entries()) {
+        const image = images.get(tile.id)!
+        assert.ok('getContext' in image)
+        assert.equal(image.getContext('2d').getImageData(0, 0, 1, 1).data[0], (frame * 2 + i) * 10)
+      }
+    }
+  } finally {
+    await stream.return(undefined)
+  }
+})
+
+test('a failed parallel read leaves the previous movie intact', async t => {
+  const dir = await footage(t)
+  const movie = join(dir, 'previous.mp4')
+  await writeFile(movie, 'previous')
+  const scene = { ...project, layers: [clip, { ...clip, id: 'bad', start: 2, src: 'broken.mov' }] }
+  await assert.rejects(renderRange(scene, dir, movie), /broken\.mov|No such file/i)
+  assert.equal(await readFile(movie, 'utf8'), 'previous')
+})
+
+test('concurrent trims share a WebM probe and a failed probe can be retried', async t => {
+  const dir = await footage(t)
+  const src = 'same.webm'
+  const scene = { ...project, layers: [
+    { ...clip, src }, { ...clip, src, id: 'second', trim: 0.25 },
+  ] }
+  execFileSync('ffmpeg', ['-v', 'error', '-i', join(dir, clip.src),
+    '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p', '-threads', '1', '-speed', '8', join(dir, src)])
+  // Both spawn and execFile pass through the same Node launch point. Count
+  // real processes without replacing the decoder or the ffprobe response.
+  const spawner = ChildProcess.prototype as ChildProcess & { spawn(options: { file: string }): void }
+  const spy = t.mock.method(spawner, 'spawn')
+  const probes = () => spy.mock.calls.filter(call => call.arguments[0].file === 'ffprobe').length
+  assert.equal((await videoFrames(scene, dir, 0)).size, 2)
+  assert.equal(probes(), 1)
+  assert.equal((await videoFrames(scene, dir, 1)).size, 2)
+  assert.equal(probes(), 1)
+  await writeFile(join(dir, src), 'invalid header')
+  const broken = { ...project, layers: [{ ...clip, src }] }
+  await assert.rejects(videoFrames(broken, dir, 0), /ffprobe/)
+  await assert.rejects(videoFrames(broken, dir, 0), /ffprobe/)
+  assert.equal(probes(), 3)
 })
 
 test('invisible parents skip picture decoding without muting the track', async () => {

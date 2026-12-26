@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { stat } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import { extname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { createCanvas, type Canvas, type Image, type ImageData } from '@napi-rs/canvas'
@@ -71,8 +72,8 @@ export function activeClips(project: Project, first: number, limit: number, sele
   return result
 }
 
-// Repeated seeks in a preview should not start a probe for each WebM frame.
-const codecs = new Map<string, { stamp: string, args: string[] }>()
+// Share a probe even when several trims of the same WebM start together.
+const codecs = new Map<string, { stamp: string, args: Promise<string[]> }>()
 
 // FFmpeg's native VP9 decoder discards WebM's separate alpha stream. Only
 // override it for tagged VP9, as a WebM file may also contain VP8 or AV1.
@@ -82,15 +83,20 @@ async function decoder(file: string) {
     const { ino, size, mtimeNs, ctimeNs } = await stat(file, { bigint: true })
     const stamp = [ino, size, mtimeNs, ctimeNs].join(':')
     const known = codecs.get(file)
-    if (known?.stamp === stamp) return known.args
-    const { stdout } = await promisify(execFile)('ffprobe', [
+    if (known?.stamp === stamp) return await known.args
+    const args = promisify(execFile)('ffprobe', [
       '-v', 'error', '-protocol_whitelist', 'file', '-select_streams', 'v:0',
       '-show_entries', 'stream=codec_name:stream_tags=alpha_mode', '-of', 'default=nw=1', file,
-    ], { windowsHide: true })
-    const args = /codec_name=vp9/i.test(stdout) && /tag:alpha_mode=1/i.test(stdout) ? ['-c:v', 'libvpx-vp9'] : []
-    if (codecs.size >= 64) codecs.delete(codecs.keys().next().value!)
+    ], { windowsHide: true }).then(({ stdout }) =>
+      /codec_name=vp9/i.test(stdout) && /tag:alpha_mode=1/i.test(stdout) ? ['-c:v', 'libvpx-vp9'] : [])
+    if (!known && codecs.size >= 64) codecs.delete(codecs.keys().next().value!)
     codecs.set(file, { stamp, args })
-    return args
+    try {
+      return await args
+    } catch (error) {
+      if (codecs.get(file)?.args === args) codecs.delete(file)
+      throw error
+    }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
@@ -176,28 +182,47 @@ export async function* videoStream(project: Project, baseDir: string, start: num
   const clips = [...channels.values()]
   const readers = new Map<VisualClip, ReturnType<typeof decode>>()
   const frames: Frames = new Map()
+  // Each decoder already uses two threads. Bound simultaneous reads, and
+  // consume each batch in source order regardless of which pipe fills first.
+  const concurrency = Math.max(1, Math.min(8, Math.floor(availableParallelism() / 2)))
+  const active: typeof clips = []
+  function advance(clip: typeof clips[number], frame: number, index: number) {
+    const { layer } = clip
+    let reader = readers.get(clip)
+    if (!reader) {
+      const seek = (layer.trim ?? 0) + (frame - clip.start) / project.fps
+      const until = Math.min(end, clip.end)
+      const offsets = selected?.slice(index).filter(f => f < until).map(f => f - frame)
+      reader = decode(resolve(baseDir, layer.src), seek, until - frame, project.fps, clip.filter, offsets)
+      readers.set(clip, reader)
+    }
+    return reader.next()
+  }
+  function place(clip: typeof clips[number], next: IteratorResult<Canvas, void>, frame: number) {
+    const { layer, ids } = clip
+    if (next.done) throw new Error(`No video frame for ${layer.id} in ${layer.src} at frame ${frame}`)
+    for (const id of ids) frames.set(id, next.value)
+  }
   try {
     for (let i = 0; i < (selected?.length ?? end - start); i++) {
       const frame = selected ? selected[i] : start + i
+      active.length = 0
       for (const clip of clips) {
         if (frame >= clip.end && readers.has(clip)) {
           await readers.get(clip)?.return(undefined)
           readers.delete(clip)
           for (const id of clip.ids) frames.delete(id)
         }
-        if (frame < clip.start || frame >= clip.end) continue
-        const { layer } = clip
-        let reader = readers.get(clip)
-        if (!reader) {
-          const seek = (layer.trim ?? 0) + (frame - clip.start) / project.fps
-          const until = Math.min(end, clip.end)
-          const offsets = selected?.slice(i).filter(f => f < until).map(f => f - frame)
-          reader = decode(resolve(baseDir, layer.src), seek, until - frame, project.fps, clip.filter, offsets)
-          readers.set(clip, reader)
+        if (frame >= clip.start && frame < clip.end) active.push(clip)
+      }
+      for (let j = 0; j < active.length; j += concurrency) {
+        if (concurrency === 1 || j + 1 === active.length) {
+          place(active[j], await advance(active[j], frame, i), frame)
+        } else {
+          const batch = active.slice(j, j + concurrency)
+          const results = await Promise.all(batch.map(clip => advance(clip, frame, i)))
+          for (let k = 0; k < batch.length; k++) place(batch[k], results[k], frame)
         }
-        const next = await reader.next()
-        if (next.done) throw new Error(`No video frame for ${layer.id} in ${layer.src} at frame ${frame}`)
-        for (const id of clip.ids) frames.set(id, next.value)
       }
       yield frames
     }
