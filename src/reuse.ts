@@ -1,30 +1,28 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { constants, createReadStream } from 'node:fs'
+import { constants } from 'node:fs'
 import { copyFile, mkdir, readdir, rename, rm } from 'node:fs/promises'
 import { dirname, extname, join, resolve } from 'node:path'
-import type { renderSegments } from './segments.js'
+import { assetHasher, cacheSettings, digest, parallel, renderChunks, type SegmentOptions } from './segments.js'
 import type { Project } from './types.js'
 
-type Options = Parameters<typeof renderSegments>[3]
-
-async function digest(file: string) {
-  const hash = createHash('sha256')
-  for await (const bytes of createReadStream(file)) hash.update(bytes)
-  return hash.digest('hex')
-}
-
-async function fingerprint(project: Project, baseDir: string, chunk: number, options: Options) {
-  const { workers = 1, crf = 18, preset = 'veryfast', mute = false } = options
+async function fingerprint(project: Project, chunk: number, options: SegmentOptions, hashAsset: ReturnType<typeof assetHasher>) {
+  const { workers = 1, mute = false } = options
   const sources = new Set<string>()
   // Bump the version when drawing, encoding or audio defaults change.
-  const data = { version: 1, platform: process.platform, arch: process.arch, project, chunk, workers, crf, preset, mute }
+  const data = {
+    version: 2, platform: process.platform, arch: process.arch, project, chunk, workers, mute, ...cacheSettings(options),
+  }
   const json = JSON.stringify(data, (key, value) => {
     if (key === 'src' && typeof value === 'string') sources.add(value)
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value
     return Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]))
   })
   const hash = createHash('sha256').update(json)
-  for (const source of sources) hash.update(await digest(resolve(baseDir, source)))
+  // Keep hash order independent of the order in which reads finish.
+  const files = [...sources]
+  const hashes: string[] = []
+  await parallel(files.length, 4, async i => { hashes[i] = await hashAsset(files[i]) })
+  for (const value of hashes) hash.update(value)
   return hash.digest('hex')
 }
 
@@ -47,17 +45,17 @@ async function deliver(source: string, output: string, checksum?: string) {
   }
 }
 
-export async function renderCached(project: Project, baseDir: string, output: string, options: Options) {
+export async function renderCached(project: Project, baseDir: string, output: string, options: SegmentOptions) {
+  const hashAsset = assetHasher(baseDir)
   async function segments(destination = output) {
-    const { renderSegments } = await import('./segments.js')
-    return { ...await renderSegments(project, baseDir, destination, options), reused: false }
+    return { ...await renderChunks(project, baseDir, destination, options, hashAsset), reused: false }
   }
   if (options.part !== undefined || options.join || !options.cache?.trim() || !output.trim()) return segments()
   if (extname(output).toLowerCase() !== '.mp4') throw new Error('Cached segments require MP4 output')
   const chunk = options.chunk ?? Math.max(1, Math.round(2 * project.fps))
   let key: string
   try {
-    key = await fingerprint(project, baseDir, chunk, options)
+    key = await fingerprint(project, chunk, options, hashAsset)
   } catch (error) {
     // An unused or muted source can be absent. The segment renderer knows
     // which files are actually needed and will diagnose missing active assets.

@@ -6,13 +6,16 @@ import { dirname, extname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadProject, ProjectError, walk } from './load.js'
 import { parseFrame } from './time.js'
+import { outputProject } from './output.js'
 
 const help = `vanta <command> <project.json | project.ts | project.tsx>
 
-  render    -o movie.mp4|.webm|.mov [--workers 1] [--crf 18] [--preset veryfast] [--mute]
-            [--draft] [--encoder nvenc] [--cache dir [--chunk frames] [--part 1/3 | --join]]
+  render    -o movie.mp4|.webm|.mov [--workers N] [--crf 18] [--preset veryfast] [--mute]
+            [--draft | --scale 2 | --height 2160] [--fps 60] [--from 0 --to 2s]
+            [--quality standard|high|studio] [--encoder nvenc]
+            [--cache dir [--jobs N] [--chunk frames] [--part 1/3 | --join]]
   batch     <variants.json> -o dir [--dry-run] [--cache dir] [--workers 1]
-  check     [--strict] [--at frame|seconds]  Report problems, exit 1 on errors
+  check     [--strict] [--media] [--at frame|seconds]  Report problems, exit 1 on errors
   inspect   --at 2.5s                        List layers and bounds
   still     --at 42 -o frame.png             Export a single frame
   sheet     -o sheet.png [--count 9]         Make a contact sheet
@@ -70,14 +73,17 @@ async function main() {
       cache: string, chunk: string, part: string, join: flag,
       strict: flag, loop: flag, at: string, count: string, port: string, root: string,
       'dry-run': flag, threshold: string, install: string,
-      draft: flag, encoder: string,
+      draft: flag, encoder: string, quality: string, jobs: string,
+      scale: string, height: string, fps: string, from: string, to: string, media: flag,
     },
   })
   const [command, input, second] = positionals
   if (values.help || !command || command === 'help') return console.log(help)
   const allowed: Record<string, string[]> = {
-    render: ['output', 'workers', 'crf', 'preset', 'mute', 'cache', 'part', 'chunk', 'join', 'draft', 'encoder'],
-    check: ['strict', 'at'], inspect: ['at'], still: ['at', 'output'], compile: ['output'],
+    render: ['output', 'workers', 'crf', 'preset', 'mute', 'cache', 'part', 'chunk', 'join', 'draft', 'encoder',
+      'quality', 'jobs', 'scale', 'height', 'fps', 'from', 'to'],
+    check: ['strict', 'at', 'media'], inspect: ['at', 'scale', 'height'], still: ['at', 'output', 'scale', 'height'],
+    compile: ['output', 'scale', 'height', 'fps'],
     sheet: ['count', 'output'], strip: ['at', 'count', 'output'], diff: [], motion: ['loop'],
     mcp: ['root'], preview: ['port'], skill: ['install'],
     batch: ['output', 'cache', 'workers', 'dry-run'], compare: ['output', 'strict', 'threshold', 'at'],
@@ -120,7 +126,9 @@ async function main() {
     const { motion } = await import('./motion.js')
     return send(await motion(file, values.loop))
   }
-  const project = await loadProject(file)
+  const project = outputProject(await loadProject(file), {
+    scale: number(values.scale), height: number(values.height), fps: number(values.fps), draft: values.draft,
+  })
   async function output(extension: string) {
     if (!values.output || extname(values.output).toLowerCase() !== extension) {
       throw new Error(`Specify an output file with -o name${extension}`)
@@ -151,7 +159,13 @@ async function main() {
     if (encoder !== 'nvenc' && encoder !== 'x264') throw new Error('Expected --encoder nvenc or x264')
     if (values.encoder && ext !== '.mp4') throw new Error('--encoder requires MP4 output')
     if (values.cache !== undefined && encoder !== 'x264') throw new Error('Cached renders require x264')
-    const target = values.draft ? (await import('./export.js')).draft(project) : project
+    const quality = values.quality ?? 'standard'
+    if (quality !== 'standard' && quality !== 'high' && quality !== 'studio') throw new Error('Expected --quality standard, high or studio')
+    const { duration, fps } = project
+    const start = values.from == null ? 0 : parseFrame(values.from, fps, duration)
+    const end = values.to == null ? duration : parseFrame(values.to, fps, duration + 1)
+    if (end <= start) throw new Error('--to must be later than --from (exclusive end)')
+    if (values.cache !== undefined && (start !== 0 || end !== duration)) throw new Error('Range exports cannot use the segment cache')
     if (!['.mp4', '.mov', '.webm'].includes(ext)) throw new Error('Expected .mp4, .webm or .mov output')
     if (values.cache !== undefined && ext !== '.mp4') throw new Error('Cached renders require MP4 output')
     const dest = values.part ? undefined : await output(ext)
@@ -159,15 +173,15 @@ async function main() {
     let segments
     if (values.cache !== undefined) {
       const { renderCached } = await import('./reuse.js')
-      segments = await renderCached(target, base, dest ?? '', {
-        ...options, cache: values.cache, chunk: number(values.chunk), part: values.part, join: values.join,
+      segments = await renderCached(project, base, dest ?? '', {
+        ...options, cache: values.cache, quality, jobs: number(values.jobs), chunk: number(values.chunk), part: values.part, join: values.join,
       })
     } else {
-      if (values.chunk !== undefined || values.part !== undefined || values.join) throw new Error('Segment options require --cache')
+      if (values.jobs !== undefined || values.chunk !== undefined || values.part !== undefined || values.join) throw new Error('Segment options require --cache')
       const { renderRange } = await import('./export.js')
-      await renderRange(target, base, dest!, { ...options, encoder })
+      await renderRange(project, base, dest!, { ...options, encoder, quality, start, end })
     }
-    return send({ output: dest, width: target.width, height: target.height, frames: target.duration, segments,
+    return send({ output: dest, width: project.width, height: project.height, fps, frames: end - start, segments,
       elapsedMs: Math.round(performance.now() - started) })
   }
   if (command === 'compile') {
@@ -186,6 +200,15 @@ async function main() {
   switch (command) {
     case 'check': {
       const report = await check(project, file, at)
+      if (values.media) {
+        const { probeProject } = await import('./probe.js')
+        for (const issue of await probeProject(project, base)) {
+          if (report.issues.some(item => item.code === issue.code && item.path === issue.path)) continue
+          report.issues.push({ ...issue, file, path: issue.path ?? '' })
+          if (issue.severity === 'error') report.errors++
+          else report.warnings++
+        }
+      }
       send(report)
       if (report.errors || (values.strict && report.warnings)) process.exitCode = 1
       return

@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdir, rename, rm } from 'node:fs/promises'
-import { availableParallelism } from 'node:os'
+import { availableParallelism, freemem } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import type { Canvas } from '@napi-rs/canvas'
 import { prepare } from './draw.js'
 import { ffmpeg } from './ffmpeg.js'
 import { activeClips, audioMix, videoStream } from './media.js'
-import { frameRuns, holds, type FrameRun } from './timeline.js'
+import { frameRuns, holds, timeline, type FrameRun } from './timeline.js'
 import type { Project } from './types.js'
+export { draft } from './output.js'
 
 export interface RenderOptions {
   start?: number
@@ -20,6 +21,7 @@ export interface RenderOptions {
   preset?: string
   mute?: boolean
   encoder?: 'x264' | 'nvenc'
+  quality?: 'standard' | 'high' | 'studio'
 }
 
 export async function loadRenderer(project: Project, baseDir: string) {
@@ -29,14 +31,17 @@ export async function loadRenderer(project: Project, baseDir: string) {
   return renderer
 }
 
-function encoding(outputPath: string, { crf, preset, encoder = 'x264' }: RenderOptions) {
+function encoding(outputPath: string, { crf, preset, encoder = 'x264', quality: profile = 'standard' }: RenderOptions) {
   const ext = extname(outputPath).toLowerCase()
+  if (!['standard', 'high', 'studio'].includes(profile)) throw new Error('Unknown quality profile')
+  if (profile !== 'standard' && ext !== '.mp4') throw new Error('Quality profiles apply only to MP4')
   if (encoder === 'nvenc') {
     if (ext !== '.mp4') throw new Error('NVENC requires MP4 output')
-    if (crf !== undefined) throw new Error('NVENC uses constant quality 19. Omit --crf.')
+    if (profile === 'studio') throw new Error('Studio 4:4:4 requires x264')
+    if (crf !== undefined) throw new Error('NVENC uses constant quality. Omit --crf.')
     return {
       format: 'yuv420p', audio: 'aac',
-      video: ['-c:v', 'h264_nvenc', '-preset', preset ?? 'p4', '-cq', '19', '-b:v', '0'],
+      video: ['-c:v', 'h264_nvenc', '-preset', preset ?? 'p4', '-cq', profile === 'high' ? '16' : '19', '-b:v', '0'],
     } as const
   }
   if (preset !== undefined && ext !== '.mp4') throw new Error('The encoder preset applies only to MP4')
@@ -47,7 +52,7 @@ function encoding(outputPath: string, { crf, preset, encoder = 'x264' }: RenderO
       video: ['-c:v', 'prores_ks', '-profile:v', '4', '-alpha_bits', '16'],
     } as const
   }
-  const quality = crf ?? 18
+  const quality = crf ?? { standard: 18, high: 15, studio: 12 }[profile]
   if (!(quality >= 0 && quality <= 51)) throw new RangeError('CRF must be between 0 and 51')
   if (ext === '.webm') {
     return {
@@ -58,33 +63,29 @@ function encoding(outputPath: string, { crf, preset, encoder = 'x264' }: RenderO
   }
   if (ext !== '.mp4') throw new Error('Expected an .mp4, .webm or .mov output path')
   return {
-    format: 'yuv420p', audio: 'aac',
+    format: profile === 'studio' ? 'yuv444p' : 'yuv420p', audio: 'aac',
     video: ['-c:v', 'libx264', '-crf', String(quality), '-preset', preset ?? 'veryfast'],
   } as const
 }
 
-/** A proxy keeps the original coordinate system, line breaks and media clock. */
-export function draft(project: Project): Project {
-  const width = Math.ceil(project.width / 4) * 2
-  const height = Math.ceil(project.height / 4) * 2
-  const ids = new Set<string>()
-  function collect(layers: Project['layers']) {
-    for (const layer of layers) {
-      ids.add(layer.id)
-      if (layer.type === 'group') collect(layer.children)
-    }
+/** Reserve headroom for FFmpeg, the OS and up to eight RGBA surfaces per worker. */
+function workerCount(project: Project, start: number, end: number) {
+  const area = project.width * project.height
+  if (end - start < 60) return 1
+  // A small, busy interface can cost more to paint than a full 4K title.
+  let work = 0
+  for (const span of timeline(project.layers, 0, project.duration)) {
+    const frames = Math.min(span.end, end) - Math.max(span.start, start)
+    if (frames <= 0) continue
+    const layer = span.layer
+    const weight = 'shadow' in layer && layer.shadow ? 10
+      : layer.type === 'text' || layer.type === 'path' ? 3 : layer.type === 'group' ? 0 : 1
+    work += frames * weight
   }
-  collect(project.layers)
-  let id = 'vanta-draft'
-  while (ids.has(id)) id += '-'
-  return {
-    ...project, width, height,
-    layers: [{
-      type: 'group', id, width: project.width, height: project.height,
-      x: (width - project.width) / 2, y: (height - project.height) / 2,
-      scale: 0.5, children: project.layers,
-    }],
-  }
+  const heavy = work >= 120 * (end - start)
+  if (!heavy && area < 2560 * 1440) return 1
+  const cap = heavy && area <= 1920 * 1080 ? 6 : 4
+  return Math.max(1, Math.min(cap, Math.floor(availableParallelism() / 4), Math.floor(freemem() / (area * 64))))
 }
 
 // Skia stores premultiplied RGBA. Alpha-capable codecs need straight colors,
@@ -95,10 +96,13 @@ export function frameBytes(canvas: Canvas, alpha: boolean) {
   return Buffer.from(data.buffer, data.byteOffset, data.byteLength)
 }
 
-function transfers(project: Project, start: number, end: number, format: string) {
+function transfers(project: Project, start: number, end: number, format: string, graded: boolean) {
   const stills = holds(project, start, end)
   const runs = frameRuns(project, start, end, stills)
-  if (!stills.length) return { runs, filter: [] }
+  const convert = graded
+    ? `scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd+full_chroma_int,format=${format},setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709`
+    : `format=${format}`
+  if (!stills.length) return { runs, filter: graded ? ['-vf', convert] : [] }
 
   // Bound the FFmpeg expression even on a timeline of thousands of cuts.
   // Shorter holds outside this budget still reuse their rendered pixels.
@@ -126,7 +130,7 @@ function transfers(project: Project, start: number, end: number, format: string)
   // Convert each input once, place it on the original frame clock, then let
   // fps duplicate references. The extra clone marks the exclusive out point
   // even when the last input is held for the entire movie.
-  const filter = `format=${format},tpad=stop_mode=clone:stop=1,setpts='N+${offset(0, offsets.length)}',` +
+  const filter = `${convert},tpad=stop_mode=clone:stop=1,setpts='N+${offset(0, offsets.length)}',` +
     `fps=${project.fps},trim=end_frame=${end - start}`
   return { runs: inputs(), filter: ['-vf', filter] }
 }
@@ -224,13 +228,15 @@ function range(project: Project, baseDir: string, options: RenderOptions, codec?
 }
 
 export async function renderRange(project: Project, baseDir: string, outputPath: string, options: RenderOptions = {}) {
-  const { workers = 1 } = options
   const { format, video, audio } = encoding(outputPath, options)
-  const alpha = format !== 'yuv420p'
+  const alpha = format.startsWith('yuva')
   const { start, end, inputs, outputs } = range(project, baseDir, options, audio)
+  const workers = options.workers ?? workerCount(project, start, end)
   if (!Number.isInteger(workers) || workers < 1 || workers > 32) throw new RangeError('Expected 1 to 32 workers')
   if (!alpha && (project.width % 2 || project.height % 2)) throw new RangeError('MP4 requires even width and height')
-  const { runs, filter } = transfers(project, start, end, format)
+  const graded = options.quality === 'high' || options.quality === 'studio'
+  const { runs, filter } = transfers(project, start, end, format, graded)
+  const color = graded ? ['-color_primaries', 'bt709', '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'] : []
   // Scheduling a color conversion on every logical core costs more than
   // the conversion for small frames on high-core-count machines.
   const threads = availableParallelism() >= 16 && project.width * project.height <= 1920 * 1080
@@ -238,15 +244,20 @@ export async function renderRange(project: Project, baseDir: string, outputPath:
   await encode(outputPath, [
     ...threads, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s:v', `${project.width}x${project.height}`,
     '-framerate', String(project.fps), '-i', 'pipe:0', ...inputs, '-map', '0:v:0', ...outputs,
-    ...filter, ...video, '-pix_fmt', format,
+    ...filter, ...video, ...color, '-pix_fmt', format,
   ], pixels(project, baseDir, start, end, Math.min(workers, end - start), runs, alpha))
 }
 
-/** Mix the complete soundtrack once, after joining cached or distributed renders. */
-export async function muxAudio(project: Project, baseDir: string, videoPath: string, outputPath: string, options: RenderOptions = {}) {
+/** Concatenate and mix in one pass without writing a second full-size movie. */
+export async function muxAudio(project: Project, baseDir: string, videoPath: string, outputPath: string,
+  options: RenderOptions & { concat?: boolean } = {}) {
   if (extname(outputPath).toLowerCase() !== '.mp4') throw new Error('Cached segments require MP4 output')
   const { inputs, outputs } = range(project, baseDir, options)
+  // Preserve timestamps even when the final chunk is too short for B-frames.
+  const concat = options.concat ? ['-xerror', '-f', 'concat', '-safe', '1'] : []
+  const timestamps = options.concat ? ['-bsf:v', 'setts=pts=PTS:dts=STARTDTS+N*DURATION'] : []
   await encode(outputPath, [
-    '-protocol_whitelist', 'file', '-i', videoPath, ...inputs, '-map', '0:v:0', ...outputs, '-c:v', 'copy',
+    ...concat, '-protocol_whitelist', 'file', '-i', videoPath, ...inputs, '-map', '0:v:0', ...outputs,
+    '-c:v', 'copy', ...timestamps,
   ])
 }

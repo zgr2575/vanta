@@ -47,10 +47,17 @@ in place.
 
 Vanta renders one variant at a time. `--workers` controls drawing within
 each render. Passing `--cache` shares [video chunks](segments.md) across
-variants and subsequent runs. The report includes `segments.hits` and
-`segments.rendered` per output. For best reuse, limit personalized layers
+variants and subsequent runs. It also stores each finished movie, so an
+unchanged variant is verified against its checksum and copied without
+running FFmpeg. `segments.reused` is true for those outputs. The report
+includes `segments.hits` and `segments.rendered` per output. Finished movies
+take additional disk space in the cache. For best reuse, limit personalized layers
 to the portion of the timeline where they appear. A full-length title
 change affects every chunk.
+
+Variants with the same effective changes produce the same movie. Vanta
+renders it once and gives each name its own copy, even without `--cache`.
+Preflight checks the template once, then only the layers each row overrides.
 
 The list accepts 1–1,000 rows and up to 8 MiB of JSON. Names must be
 unique ignoring case, start with an ASCII letter or digit, and contain at

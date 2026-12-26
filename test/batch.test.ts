@@ -81,7 +81,7 @@ test('sequential exports share unchanged chunks across variants', async t => {
   ]))
   const { variants } = await batch(project, dir, file, output, { cache })
   assert.deepEqual(variants.map(v => v.segments), [
-    { hits: 0, rendered: 2, total: 2 }, { hits: 1, rendered: 1, total: 2 },
+    { hits: 0, rendered: 2, total: 2, reused: false }, { hits: 1, rendered: 1, total: 2, reused: false },
   ])
   assert.notDeepEqual(await readFile(variants[0].output), await readFile(variants[1].output))
   await batch(project, dir, file, output)

@@ -1,17 +1,18 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
-import { muxAudio, renderRange } from './export.js'
-import { ffmpeg } from './ffmpeg.js'
 import type { Layer, Project } from './types.js'
 
-interface SegmentOptions {
+export interface SegmentOptions {
   cache: string
   chunk?: number
   part?: string
   join?: boolean
   workers?: number
+  jobs?: number
+  quality?: 'standard' | 'high' | 'studio'
   crf?: number
   preset?: string
   mute?: boolean
@@ -28,10 +29,65 @@ function partition(part?: string) {
   return [index - 1, count]
 }
 
-async function digest(path: string) {
+export async function digest(path: string) {
   const hash = createHash('sha256')
-  for await (const bytes of createReadStream(path)) hash.update(bytes)
+  for await (const bytes of createReadStream(path, { highWaterMark: 512 * 1024 })) hash.update(bytes)
   return hash.digest('hex')
+}
+
+// A single render shares in-flight reads between chunks and the whole-movie
+// fingerprint. Never trust a previous invocation's file metadata.
+export function assetHasher(baseDir: string) {
+  const pending = new Map<string, Promise<string>>()
+  return (src: string) => {
+    const file = resolve(baseDir, src)
+    const existing = pending.get(file)
+    if (existing) return existing
+    const hash = digest(file)
+    pending.set(file, hash)
+    return hash
+  }
+}
+
+export function cacheSettings(options: SegmentOptions) {
+  const { jobs, quality = 'standard', preset = 'veryfast' } = options
+  if (jobs !== undefined && (!Number.isInteger(jobs) || jobs < 1 || jobs > 32)) {
+    throw new RangeError('Expected --jobs between 1 and 32')
+  }
+  if (!['standard', 'high', 'studio'].includes(quality)) throw new RangeError('Expected --quality standard, high or studio')
+  const crf = options.crf ?? { standard: 18, high: 15, studio: 12 }[quality]
+  return { quality, crf, preset }
+}
+
+function jobLimit(project: Project, { jobs, workers = 1, join }: SegmentOptions) {
+  if (!Number.isInteger(workers) || workers < 1 || workers > 32) throw new RangeError('Expected 1 to 32 workers')
+  if (join) return 1 // Report the first gap in timeline order.
+  const cores = availableParallelism()
+  if (jobs !== undefined) {
+    // Reserve a core per encoder and cap the combined drawing worker pools.
+    return Math.max(1, Math.min(jobs, Math.floor(cores / (workers + 1)), Math.floor(32 / workers)))
+  }
+  // x264 and color conversion already use multiple threads.
+  const pixels = project.width * project.height
+  if (workers > 1 || pixels > 1920 * 1080) return 1
+  return Math.max(1, Math.min(pixels > 1280 * 720 ? 2 : 4, Math.floor(cores / 4)))
+}
+
+// Stop claiming work on failure, but let every active encoder clean up before
+// propagating the error. Only the running jobs retain a filtered scene.
+export async function parallel(count: number, limit: number, task: (index: number) => Promise<void>) {
+  let next = 0
+  async function worker() {
+    try {
+      while (next < count) await task(next++)
+    } catch (error) {
+      next = count
+      throw error
+    }
+  }
+  const results = await Promise.allSettled(Array.from({ length: Math.min(count, limit) }, worker))
+  const failure = results.find(result => result.status === 'rejected')
+  if (failure) throw failure.reason
 }
 
 async function chunkName(key: string, path: string) {
@@ -69,11 +125,10 @@ function scene(project: Project, start: number, end: number) {
   return { video: { ...project, layers, fonts, audio: undefined }, sources }
 }
 
-function cacheKey(video: Project, hashes: Map<string, string>, start: number, end: number, options: SegmentOptions) {
+function cacheKey(video: Project, hashes: Map<string, string>, start: number, end: number, settings: ReturnType<typeof cacheSettings>) {
   const { width, height, fps, background, layers, fonts } = video
-  const { crf = 18, preset = 'veryfast' } = options
   // Bump the version when the renderer or its encoding defaults change.
-  const input = { version: 1, width, height, fps, background, start, end, crf, preset, layers, fonts }
+  const input = { version: 2, width, height, fps, background, start, end, ...settings, layers, fonts }
   const json = JSON.stringify(input, (key, value) => {
     if (key === 'src') return hashes.get(value)
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value
@@ -97,28 +152,24 @@ async function indexCache(cache: string) {
 }
 
 async function assemble(project: Project, baseDir: string, output: string, options: SegmentOptions, list: string[]) {
-  const temp = resolve(options.cache, randomUUID())
-  const manifest = temp + '.ffconcat'
-  const video = temp + '.mp4'
+  const { muxAudio } = await import('./export.js')
+  const manifest = resolve(options.cache, randomUUID() + '.ffconcat')
   try {
     // Only generated basenames reach the concat parser. User paths stay in argv.
     await writeFile(manifest, list.join('\n') + '\n', { flag: 'wx' })
-    const { done } = ffmpeg([
-      '-xerror', '-protocol_whitelist', 'file', '-f', 'concat', '-safe', '1', '-i', manifest,
-      // A short final chunk can lack B-frames. Keep its presentation timestamps
-      // but continue the decode clock at one packet per frame across the cut.
-      '-map', '0:v:0', '-c:v', 'copy', '-bsf:v', 'setts=pts=PTS:dts=STARTDTS+N*DURATION', '-an', video,
-    ])
-    const error = await done
-    if (error) throw error
-    await muxAudio(project, baseDir, video, resolve(output), { mute: options.mute })
+    await muxAudio(project, baseDir, manifest, resolve(output), { mute: options.mute, concat: true })
   } finally {
-    await Promise.all([rm(manifest, { force: true }), rm(video, { force: true })])
+    await rm(manifest, { force: true })
   }
 }
 
 /** Render a round-robin subset, require a complete cache, or fill and join in one pass. */
 export async function renderSegments(project: Project, baseDir: string, output: string, options: SegmentOptions) {
+  return renderChunks(project, baseDir, output, options, assetHasher(baseDir))
+}
+
+export async function renderChunks(project: Project, baseDir: string, output: string, options: SegmentOptions,
+  hashAsset: ReturnType<typeof assetHasher>) {
   if (!options.cache?.trim()) throw new Error('Expected a --cache directory')
   if (options.part !== undefined && options.join) throw new Error('--part and --join are mutually exclusive')
   if (options.part === undefined && !output.trim()) throw new Error('Expected an output path')
@@ -128,23 +179,25 @@ export async function renderSegments(project: Project, baseDir: string, output: 
   const [first, stride] = partition(options.part)
   const chunk = options.chunk ?? Math.max(1, Math.round(2 * project.fps))
   if (!Number.isSafeInteger(chunk) || chunk < 1) throw new RangeError('Expected a positive integer --chunk')
+  const settings = cacheSettings(options)
+  const jobs = jobLimit(project, options)
+  const { workers = 1 } = options
   const cache = resolve(options.cache)
   await mkdir(cache, { recursive: true })
   const files = await indexCache(cache)
-  const hashes = new Map<string, string>()
   const list: string[] = []
-  let hits = 0
   let rendered = 0
   const count = Math.ceil(project.duration / chunk)
+  const total = Math.max(0, Math.ceil((count - first) / stride))
   const micros = (frame: number) => Math.round(frame * 1e6 / project.fps)
-  for (let index = first; index < count; index += stride) {
+  await parallel(total, jobs, async slot => {
+    const index = first + slot * stride
     const start = index * chunk
     const end = Math.min(start + chunk, project.duration)
     const { video, sources } = scene(project, start, end)
-    for (const src of sources) {
-      if (!hashes.has(src)) hashes.set(src, await digest(resolve(baseDir, src)))
-    }
-    const key = cacheKey(video, hashes, start, end, options)
+    const hashes = new Map<string, string>()
+    for (const src of sources) hashes.set(src, await hashAsset(src))
+    const key = cacheKey(video, hashes, start, end, settings)
     let name: string | undefined
     for (const candidate of files.get(key) ?? []) {
       if (candidate === await chunkName(key, join(cache, candidate))) {
@@ -152,14 +205,12 @@ export async function renderSegments(project: Project, baseDir: string, output: 
         break
       }
     }
-    if (name) {
-      hits++
-    } else {
+    if (!name) {
       if (options.join) throw new Error(`Missing or corrupt cache chunk ${index + 1} (frames ${start}..${end - 1})`)
       const temp = join(cache, randomUUID() + '.mp4')
       try {
-        const { workers, crf, preset } = options
-        await renderRange(video, baseDir, temp, { start, end, workers, crf, preset, mute: true })
+        const { renderRange } = await import('./export.js')
+        await renderRange(video, baseDir, temp, { start, end, workers, ...settings, mute: true })
         name = await chunkName(key, temp)
         await rename(temp, join(cache, name))
         rendered++
@@ -168,8 +219,8 @@ export async function renderSegments(project: Project, baseDir: string, output: 
       }
     }
     // Difference of rounded endpoints avoids accumulating MP4 duration rounding.
-    list.push(`file ${name}`, `duration ${(micros(end) - micros(start)) / 1e6}`)
-  }
+    if (options.part === undefined) list[slot] = `file ${name}\nduration ${(micros(end) - micros(start)) / 1e6}`
+  })
   if (options.part === undefined) await assemble(project, baseDir, output, options, list)
-  return { hits, rendered, total: hits + rendered }
+  return { hits: total - rendered, rendered, total }
 }

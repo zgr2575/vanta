@@ -1,11 +1,13 @@
-import { readFile, stat } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { constants } from 'node:fs'
+import { copyFile, readFile, rename, rm, stat } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { loadResources } from './draw-resources.js'
 import { renderRange } from './export.js'
 import { validateProject, walk } from './load.js'
+import { renderCached } from './reuse.js'
 import { assets } from './review.js'
-import { renderSegments } from './segments.js'
 import { timeline } from './timeline.js'
 import type { Layer, Project } from './types.js'
 
@@ -96,6 +98,17 @@ async function identity(path: string) {
   }
 }
 
+// Publish with a rename, like a render, so a failed copy leaves the old file.
+async function duplicate(source: string, output: string) {
+  const temp = join(dirname(output), `.vanta-${randomUUID()}.mp4`)
+  try {
+    await copyFile(source, temp, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE)
+    await rename(temp, output)
+  } finally {
+    await rm(temp, { force: true })
+  }
+}
+
 /** Preflight the whole list, then materialize one project at a time. */
 export async function batch(project: Project, baseDir: string, variantsFile: string, outputDir: string,
   { cache, workers = 1, dryRun = false }: BatchOptions = {}) {
@@ -131,30 +144,50 @@ export async function batch(project: Project, baseDir: string, variantsFile: str
   for (const { item } of assets(project)) await protect(resolve(baseDir, item.src), false)
 
   const variants = []
+  const keys: string[] = []
   const images = new Set<string>()
+  // The template passed schema validation above. Its layers are checked for
+  // resources once, by the first variant that leaves them unmodified: a
+  // placeholder replaced in every variant doesn't have to exist.
+  let unchecked = [...original.values()]
   for (const row of rows) {
     try {
-      const scene = apply(project, row)
-      validateProject(scene)
-      for (const { item } of assets(scene)) await protect(resolve(baseDir, item.src))
+      const patched = [...row.overrides].map(([id, patch]) => {
+        const layer = original.get(id)!
+        return { ...layer, ...(layer.type === 'group' ? { children: [] } : {}), ...patch } as Layer
+      })
+      try {
+        validateProject({ ...project, layers: patched })
+      } catch (error) {
+        // Validate in place to report the layer's path in the full project.
+        validateProject(apply(project, row))
+        throw error
+      }
 
-      // Validate paint and decode each distinct image and font only once.
+      const candidates = [...unchecked.filter(({ id }) => !row.overrides.has(id)), ...patched]
+      unchecked = unchecked.filter(({ id }) => row.overrides.has(id))
+      const first = !variants.length
       const layers: Layer[] = []
-      for (const { layer } of walk(scene.layers)) {
+      for (const layer of candidates) {
         if (layer.type === 'group') {
           if (layer.shadow) layers.push({ ...layer, children: [] })
           continue
         }
+        if (layer.type === 'image' || layer.type === 'video') await protect(resolve(baseDir, layer.src))
         if (layer.type === 'image') {
           if (images.has(layer.src)) continue
           images.add(layer.src)
         }
         layers.push(layer)
       }
-      const { issues } = await loadResources({ ...scene, layers, fonts: variants.length ? [] : scene.fonts }, baseDir)
-      if (issues.length) throw new Error(issues[0].message)
+      if (first) for (const { item } of assets({ ...project, layers: [] })) await protect(resolve(baseDir, item.src))
+      if (first || layers.length) {
+        const { issues } = await loadResources({ ...project, layers, fonts: first ? project.fonts : [] }, baseDir)
+        if (issues.length) throw new Error(issues[0].message)
+      }
 
-      const after = windows(scene)
+      const retimed = [...row.overrides.values()].some(patch => 'start' in patch || 'duration' in patch)
+      const after = retimed ? windows(apply(project, row)) : before
       const spans: Interval[] = []
       const changes = []
       for (const [id, patch] of row.overrides) {
@@ -170,9 +203,12 @@ export async function batch(project: Project, baseDir: string, variantsFile: str
           if (current) spans.push(current)
         }
       }
+      // Every variant shares a template, so equal changes mean equal movies.
+      keys.push(JSON.stringify(changes.map(({ id, fields }) =>
+        [id, fields.toSorted().map(key => [key, row.overrides.get(id)![key]])]).sort(([a], [b]) => a < b ? -1 : 1)))
       variants.push({
         name: row.name, output: resolve(outputDir, row.name + '.mp4'), layers: changes,
-        intervals: merge(spans), segments: undefined as Awaited<ReturnType<typeof renderSegments>> | undefined,
+        intervals: merge(spans), segments: undefined as Awaited<ReturnType<typeof renderCached>> | undefined,
       })
     } catch (error) {
       throw new Error(`${row.name}: ${error instanceof Error ? error.message : error}`, { cause: error })
@@ -180,10 +216,17 @@ export async function batch(project: Project, baseDir: string, variantsFile: str
   }
 
   if (!dryRun) {
+    const finished = new Map<string, string>()
     for (const [i, variant] of variants.entries()) {
-      const scene = apply(project, rows[i])
-      if (cache) variant.segments = await renderSegments(scene, baseDir, variant.output, { cache, workers })
-      else await renderRange(scene, baseDir, variant.output, { workers })
+      const source = finished.get(keys[i])
+      if (cache) {
+        variant.segments = await renderCached(apply(project, rows[i]), baseDir, variant.output, { cache, workers })
+      } else if (source) {
+        await duplicate(source, variant.output)
+      } else {
+        await renderRange(apply(project, rows[i]), baseDir, variant.output, { workers })
+        finished.set(keys[i], variant.output)
+      }
     }
   }
   return { dryRun, variants }

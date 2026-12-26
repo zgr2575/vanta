@@ -111,7 +111,7 @@ test('stdio serves JSON and PNG tools within a local JSON-only root', async t =>
   const replies = result.stdout.trim().split('\n').map(line => JSON.parse(line))
   assert.deepEqual(replies.map(r => r.id), [0, 2, 3, 4, 5, 6, 7, 8, 9])
   assert.equal(replies[0].result.protocolVersion, '2025-06-18')
-  assert.equal(replies[1].result.tools.length, 6)
+  assert.equal(replies[1].result.tools.length, 7)
   assert.equal(JSON.parse(replies[2].result.content[0].text).layers[0].id, 'bar')
   for (const r of replies.slice(3, 6)) assert.match(r.result.content[0].data, /^iVBORw0KGgo/)
   for (const r of replies.slice(6)) assert.equal(r.result.isError, true)

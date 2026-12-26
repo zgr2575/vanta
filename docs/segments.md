@@ -24,12 +24,32 @@ for exactly 60 frames per chunk. At 30 fps, a 135-frame project then splits into
 frames 0–59, 60–119 and 120–134. Shorter chunks save more work on small edits
 but start FFmpeg more often.
 
+## Run chunks in parallel
+
+```sh
+vanta render demo.json -o out.mp4 --cache .vanta --chunk 60 --jobs 2
+```
+
+`--jobs N` sets an upper limit of 1 to 32 simultaneous chunk jobs. Use
+`--jobs 1` for a serial render. The default allows up to four jobs through
+720p and two through 1080p, with one job per four available CPU cores and
+at least one job. Larger frames and renders with multiple drawing workers
+default to one job. Each job runs its own FFmpeg encoder and can use up to
+`--workers` drawing workers. Vanta may run fewer jobs than requested to
+leave CPU time for encoding and limit the total to 32 drawing workers.
+In Node, pass `jobs` to `renderCached` or `renderSegments`.
+
+Changing the job limit preserves both cached chunks and finished movies.
+Jobs can finish in any order. Vanta joins them in timeline order and mixes
+audio once. If a job fails, Vanta stops scheduling new chunks, waits for
+active jobs to finish and keeps completed chunks for the next attempt.
+
 ## Split the work across three machines
 
 Give each machine the same project and assets. Use matching Vanta and FFmpeg
-builds, fonts, chunk size, CRF and preset. For a code project, you can run
-`vanta compile demo.tsx -o demo.json` once beside the source to freeze the scene.
-Keep the relative paths to the assets intact.
+builds, fonts, chunk size, quality profile, CRF and preset. For a code
+project, you can run `vanta compile demo.tsx -o demo.json` once beside the
+source to freeze the scene. Keep the relative paths to the assets intact.
 
 Run one command per machine. Each command writes only its share of the cache.
 
@@ -58,10 +78,14 @@ detects incomplete copies but cannot verify who created a file.
 ## What changes a cache key
 
 Each chunk depends on its frame range, canvas size, frame rate, background,
-CRF, encoder preset and active layers in drawing order. Group timing clips
-children recursively. A change to a layer's keyframes invalidates every chunk
-where that layer is active. Vanta hashes the bytes of referenced images, videos
+`--quality` profile, CRF, encoder preset and active layers in drawing order.
+Changing the profile invalidates both cache levels even at the same CRF.
+Group timing clips children recursively. A change to a layer's keyframes
+invalidates every chunk where that layer is active.
+
+Vanta hashes the bytes of referenced images, videos
 and declared fonts on each run, so replacing a file in place counts as an edit.
+The movie and chunk checks share each asset checksum within that run.
 Keep inputs fixed during a render. System font files and tool versions are
 outside the key. Use a fresh cache when those change. Exact movie reuse also
 checks platform and architecture. Keep assets in ordinary local files and
