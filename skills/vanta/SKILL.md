@@ -1,75 +1,127 @@
 ---
 name: vanta
-description: Build, review and export a video with the Vanta CLI. Use for Vanta scenes in JSON, TypeScript or JSX, including repairs to layout, captions, timing, loop seams and media.
+description: Storyboard, build, review and render video in Vanta using JSON, TypeScript or JSX. Use for original motion graphics, product demos, explainers, captions, data videos, video variants and repairs to Vanta timelines.
 ---
 
-# Vanta
+# Direct a video in Vanta
 
-Start in the project's directory. Use the local `vanta` binary. In a Vanta source
-checkout, run `npm ci` once and use `node dist/src/cli.js` in place of `vanta`.
-Run `vanta --help` if a flag is unfamiliar. MP4 output and video layers need FFmpeg.
+**Storyboard first. Build one section at a time. Review its pixels and motion,
+fix it and record the evidence before beginning the next section.** A clean
+schema check alone never finishes a section.
 
-## Choose a representation
+Use the installed `vanta` executable or `node dist/src/cli.js` from a built
+checkout. Run `npm ci` once in a fresh source checkout. The helper paths below
+are relative to this skill's directory. Run commands from the project root,
+using the absolute path to a helper when installed elsewhere.
 
-Read the existing file and preserve its format. For a new short scene, start with
-JSON. Use TypeScript to turn data into layers, or JSX for repeated components.
-Execute only code and media you trust. With a JSON-only MCP connection, ask for
-a compiled scene if the code cannot be run locally.
+## 1. Storyboard before building
 
-State the purpose of the shot, the output size, frame rate, and intended duration.
-For each beat, name what changes and what should still be visible at the end.
-A loop needs a natural step from its last frame to its first. Keep a single clock
-for movement, scene boundaries, captions and audio.
+Read the brief, existing source, dimensions, supplied assets and output
+constraints. Identify what the viewer should be able to say or do after one
+viewing. Use a concrete question such as “Which train moved, and where do I
+go now?” Give the answer a visible place in the storyboard.
 
-```json
-{
-  "width": 1280, "height": 720, "fps": 30, "duration": 90,
-  "background": "#17201e",
-  "layers": [
-    { "type": "text", "id": "title", "text": "Morning tide",
-      "width": 1280, "align": "center", "fontSize": 64, "color": "#fff6e0",
-      "y": { "keyframes": [[0, 354], [30, 318], [89, 308]], "ease": "out" } }
-  ]
-}
+Write a short board before writing scene code. For a repair, board the
+affected section and its joins. For a one-shot loop, a single section with
+a seam is enough. Preserve the user's existing planning format when present.
+Otherwise use [the storyboard format and progress tool](references/sections.md).
+
+- Mark the first frame and exclusive end of every section. Keep one clock for
+  picture, subtitles, sound cues and cuts. Fit the user's duration.
+- For each section, describe the opening arrangement, one focal point, what
+  moves, the observable result and where the eye should land after the cut.
+  Sketch key poses with relative size and position. Set `representativeFrame`
+  to the exact frame of the most important action in project time.
+- Set the type scale, colors, motion vocabulary and audio intent for the whole
+  piece. Ground claims in real inputs. Mark estimates and illustrative data.
+- Read [direction](references/direction.md) when choosing what to emphasize,
+  deciding how much a viewer can follow or fixing a confusing transition.
+  Read [the worked boards](references/formats.md) for a demo, vertical
+  explainer, comparison or loop. Borrow the reasoning and adapt the timing.
+
+Review the plan for missing causes, illegible details, overstated results and
+unmotivated cuts. Proceed when the board is coherent. Ask for signoff only
+when the user requested it or a real missing decision blocks the next step.
+
+## 2. Build the active section only
+
+Start with its most informative frame. At thumbnail size, check what draws
+the eye. At delivery size, make sure the text and actual product state can be
+read. Then animate into and out of that frame. Keep everything needed to
+judge the result on screen together. Let the viewer finish one comparison
+before starting a second.
+
+Use a section group with a stable id, start and duration. Keep the final
+project duration on the canvas even while later groups are absent. A local
+frame zero belongs to that group. Use descriptive ids across the whole file.
+Layer order is paint order. Positions are top left in pixels. Rotations use
+degrees around the center. Source trim uses seconds. Use paths relative to
+the project and local fonts when line breaks matter.
+
+Choose JSON for direct edits, TypeScript for data and curves, or JSX for
+repeated structures. Read [recipes](references/recipes.md) for working motion,
+clipping, sound and timing patterns. Only execute trusted code and media.
+Run the project's type check when editing typed source.
+
+## 3. Review, repair, then advance
+
+Keep an evidence directory per pass. Here `$SKILL` means the installed
+skill folder. Use the actual file paths and a fresh output directory.
+
+```sh
+node "$SKILL/scripts/sections.mjs" board.json next
+vanta compile film.tsx -o work-in-progress.json
+node "$SKILL/scripts/sections.mjs" board.json review work-in-progress.json --out out/intro-pass-1
 ```
 
-- Use a unique, descriptive id for each layer. Later layers paint over earlier ones.
-- Use pixels and zero-based frames. A layer's start is relative to its group.
-  Keyframe times are relative to the start of that layer. The end is exclusive.
-- Use explicit fonts and asset paths relative to the input file. Supply local
-  fonts for reproducible line breaks. Use an even canvas size for MP4.
-- Leave space for titles, check the longest label and let a viewer read the result.
-  Animate a value from the data. A sequence of unrelated effects can hide the change.
+Read the report and **open the generated images**. Use this order.
 
-## Review in short passes
+1. Read the opening, action and result without referring to the script. Check
+   that the intended subject wins attention and the result answers the board.
+2. Inspect the longest label and the actual footage underneath. Check a narrow
+   display, the intended crop, subtitles, low contrast and collisions.
+3. Examine consecutive frames at the incoming cut and at the fastest move.
+   Watch the section at speed. Look for a missing frame, doubled endpoint,
+   disappearing target, jump in scale or two objects demanding attention.
+   Listen for displaced cues when sound is present.
+4. Fix any defect in this section, regenerate its evidence and look again.
+   After changing shared styles, assets or timing, recheck earlier affected
+   sections. Use `vanta compare old.json new.json --strict -o changes.png`
+   on equal timelines to find unintended pixel changes.
+5. Record the frames examined, a concrete observation and any repair. Only
+   accept a section you actually reviewed. If an issue remains, keep it
+   active. Do not work ahead on another section or bulk-accept reports.
 
-1. Save a baseline with `vanta compile shot.tsx -o out/before.json`. For JSON,
-   a copy beside the source preserves its asset paths.
-2. Run `vanta check shot.tsx --strict`. Fix the reported layer at its first
-   failing frame. JSON issues include source locations. Generated layers have
-   a path and id. Recheck the full timeline after a local fix.
-3. Examine a PNG from `vanta sheet shot.tsx --count 9 -o out/overview.png`.
-   Check the opening, each change in subject and the last frame.
-4. Use `vanta inspect shot.tsx --at 1.5s` to see measured bounds. Render
-   `vanta still shot.tsx --at 45 -o out/detail.png` to check the actual type,
-   contrast over footage and occlusion at full size.
-5. For a cut at frame 45, use `vanta strip shot.tsx --at 41 --count 9 -o out/cut.png`.
-   Read consecutive frames in order. Look for an empty frame, a duplicate
-   endpoint or a layer that jumps when its parent changes.
-6. Compile to `out/after.json` and run `vanta diff out/before.json out/after.json`.
-   Check that only the intended layer ids, positions and settings changed.
+```sh
+node "$SKILL/scripts/sections.mjs" board.json accept out/intro-pass-1/report.json --note "Frames 0, 32 and 59 show the selected train. The platform stays readable through the cut."
+node "$SKILL/scripts/sections.mjs" board.json next
+```
 
-With MCP use the read-only `check`, `inspect`, `sheet`, `still`, `strip` and `diff`
-tools on JSON. Keep all inputs beneath the configured root. MCP images arrive
-inline. The CLI can also write files and export video.
+If the progress tool is unavailable, keep the same ordered review in a
+written log. A new section must also pass its join with the previous one.
+Use `vanta inspect` for bounds, `still` for a full frame and `strip` for nearby
+frames. With read-only MCP use `check`, `inspect`, `still`, `sheet`, `strip`
+and `diff` on compiled JSON within the root. Never treat tool output as
+evidence that a human viewer understood the message.
 
-## Finish
+## 4. Review the assembled film
 
-Run `vanta render shot.tsx -o out/shot.mp4`, then `vanta motion out/shot.mp4`.
-Add `--loop` for loops. Look at changes near the named frames. A cut can be
-intentional. A quiet hold can be intentional too. Compare the seam delta with
-adjacent movement and inspect both ends when they differ sharply.
+After all sections pass, review every join again with the full soundtrack.
+Check the opening at normal speed and the ending without looping. For loops
+also review the last two frames followed by the first two. Run a delivery
+check using [the full review helper](references/review.md).
 
-Verify frame count and audio streams with `ffprobe -v error -show_streams -of json out/shot.mp4`.
-Listen to any mix. Share the output, source, issues that remain, and what you
-actually verified. Leave the user's source media intact.
+```sh
+vanta check film.tsx --strict
+vanta render film.tsx -o out/film.mp4 --cache .vanta
+node "$SKILL/scripts/review.mjs" film.tsx --out out/final-review --movie out/film.mp4
+ffprobe -v error -show_streams -of json out/film.mp4
+```
+
+Review the contact sheet, every flag and the actual encoded video. The
+helper samples a limited set of cuts. Supply `--beats` for others. Check
+stream count, frame count, dimensions and duration against the board.
+Listen to the mix. For a variant batch, dry-run the overrides first and
+inspect each changed section, especially the longest replacement string.
+Deliver the source, requested outputs and a short account of verification.
+State any limitation or unreviewed evidence plainly.

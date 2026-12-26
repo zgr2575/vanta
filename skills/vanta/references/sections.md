@@ -1,0 +1,107 @@
+# Storyboard first, then one section at a time
+
+**Before building any scene, write the entire storyboard.** Start from what
+the viewer should understand. Give each section one clear focus, the change
+to follow, the visible result and a handoff to the next shot. For the last
+section, describe the closing hold or return to the first frame.
+
+Save the board as JSON. This example defines two sections of a four-second
+film. Keep the same format and clock in the scene.
+
+```json
+{
+  "width": 1280, "height": 720, "fps": 30, "duration": 120,
+  "sections": [
+    {
+      "id": "find", "start": 0, "end": 45,
+      "focus": "Train 214 in the departures list",
+      "action": "Underline the destination, then extend the line to platform 6.",
+      "result": "The viewer can locate train 214 and its original platform.",
+      "transition": "Keep the row fixed as the platform changes."
+    },
+    {
+      "id": "change", "start": 45, "end": 120, "representativeFrame": 57,
+      "focus": "The platform cell on the same row",
+      "action": "Replace 6 with 6 → 9 and add the label New platform.",
+      "result": "Train 214 and new platform 9 remain legible together.",
+      "transition": "Hold the completed row through the last frame."
+    }
+  ]
+}
+```
+
+All shown fields except `representativeFrame` are required.
+Width and height are integers from 1 to
+16,384 pixels. Use even dimensions for MP4. The frame rate is greater than
+zero and at most 240. Duration is an integer from 1 to 2,147,483,647 frames.
+Sections have unique string IDs. All five strings per section must contain
+text. Each interval includes the integer start frame and excludes the end.
+Begin at zero, leave no gaps or overlaps and end at the full duration.
+Even a one-frame section is valid.
+
+Pick an optional `representativeFrame` for a moment that needs extra scrutiny,
+such as the first readable frame after the platform changes. Use a zero-based
+integer on the project clock, at least `start` and less than `end`. In the
+second section above, frame 57 falls 12 frames after the cut.
+
+## Work through the board
+
+The optional helper uses Node 22.18 or newer. Commands below run from the
+repository root. Substitute the installed script path when using a copied
+skill. Pass `--cli path/to/dist/src/cli.js` to `review` if necessary.
+
+1. Validate the board and read the active section. This command writes nothing.
+
+   ```sh
+   node skills/vanta/scripts/sections.mjs board.json next
+   ```
+
+2. Build **only that section** in `film.json`. Use the full planned duration
+   from the start. Leave later layers out until their turn. For TypeScript
+   or JSX, compile a fresh JSON scene after each change. Keep asset paths
+   relative to the JSON scene. Capture evidence in a **new** directory.
+
+   ```sh
+   node skills/vanta/scripts/sections.mjs board.json review film.json --out out/find-1
+   ```
+
+3. Read `report.json`. Open each full-size PNG and read every strip in order.
+   The helper runs strict checks and draws the first, middle, last and optional
+   representative frames, removing duplicates. It samples consecutive frames
+   around the midpoint and ending. A representative frame adds a strip with up
+   to three neighbors on each side, clipped to its section. From the second
+   section onward it includes up to three frames
+   of the previous ending and four of the incoming shot. These are samples.
+   Check other critical frames yourself, especially fast moves and captions.
+   Vanta still validates the scene format and its referenced files globally.
+
+4. Compare the evidence against the four storyboard decisions. Can you follow
+   the focal object, read the result, and see the join without a jump?
+   **Fix failures before continuing.** Repeat the review in a fresh directory,
+   such as `out/find-2`. Reread the evidence. A clean report does not advance
+   the board.
+
+5. Only after inspecting the latest successful pass, record what you actually
+   verified. Use your own observations and the correct report path.
+
+   ```sh
+   node skills/vanta/scripts/sections.mjs board.json accept out/find-1/report.json --note "Train 214 stays visible. The underline reaches platform 6 by frame 44."
+   ```
+
+   The response identifies the next section. Repeat from step 2. The final
+   response has `stage` set to `final-review`. Run the full [film review](review.md),
+   play the final export and verify its audio, frame count and joins.
+
+## Evidence and revisions
+
+Keep the local `board.json.progress.json` file beside the board and leave it
+out of version control. It records accepted IDs, notes and report paths,
+plus the latest pending review. Use one reviewer at a time. Acceptance
+requires the current section's successful report, unchanged scene JSON,
+matching PNG evidence and a nonempty note. Asset contents are outside the
+scene fingerprint. Rerun review if a source file or font changes.
+
+If you revise the storyboard or change previously accepted work, preserve
+the earlier reports, move the progress file aside and restart with `next`.
+The record helps resume work. It cannot determine whether someone watched
+the film or whether the creative decisions succeeded.

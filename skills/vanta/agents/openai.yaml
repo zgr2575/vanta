@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vanta"
+  short_description: "Storyboard, animate and review videos one section at a time"
+  default_prompt: "Use $vanta to storyboard the video first, then build and review each section before starting the next."

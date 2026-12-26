@@ -1,0 +1,167 @@
+import { spawnSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, extname, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+
+const usage = 'node sections.mjs board.json next | review scene.json --out dir [--cli file] | accept report.json --note "what you checked"'
+const read = file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex')
+const text = value => typeof value === 'string' && value.trim().length > 0
+const positive = value => Number.isSafeInteger(value) && value > 0
+
+function validate(board) {
+  if (!positive(board?.width) || !positive(board.height) || board.width > 16384 || board.height > 16384 ||
+      !Number.isFinite(board.fps) || board.fps <= 0 || board.fps > 240 ||
+      !positive(board.duration) || board.duration > 2147483647 || !Array.isArray(board.sections) || !board.sections.length) {
+    throw new Error('Expected width, height, fps, duration and a nonempty sections array')
+  }
+  const ids = new Set()
+  let start = 0
+  for (const section of board.sections) {
+    for (const key of ['id', 'focus', 'action', 'result', 'transition']) {
+      if (!text(section?.[key])) throw new Error(`Missing ${key} in section ${ids.size + 1}`)
+    }
+    if (ids.has(section.id.trim())) throw new Error(`Duplicate section id "${section.id}"`)
+    ids.add(section.id.trim())
+    if (section.start !== start || !positive(section.end) || section.end <= start || section.end > board.duration) {
+      throw new Error(`${section.id} must start at ${start} and end by ${board.duration} with at least one frame`)
+    }
+    const frame = section.representativeFrame
+    if (frame !== undefined && (!Number.isSafeInteger(frame) || frame < start || frame >= section.end)) {
+      throw new Error(`${section.id}: representativeFrame must be an integer in ${start}..${section.end - 1}`)
+    }
+    start = section.end
+  }
+  if (start !== board.duration) throw new Error('Sections must cover the entire duration')
+}
+
+function samples({ start, end, representativeFrame }, previous) {
+  const middle = Math.floor((start + end) / 2)
+  const centers = [...new Set([middle, representativeFrame ?? middle])].sort((a, b) => a - b)
+  const frames = [...new Set([start, ...centers, end - 1])]
+  const strips = []
+  function strip(first, stop) {
+    const count = stop - first
+    if (!strips.some(s => s.start === first && s.count === count)) strips.push({ start: first, count })
+  }
+  if (previous) strip(Math.max(previous.start, start - 3), Math.min(end, start + 4))
+  for (const frame of centers) strip(Math.max(start, frame - 3), Math.min(end, frame + 4))
+  strip(Math.max(start, end - 7), end)
+  return { frames, strips }
+}
+
+function draw(cli, scene, out, report) {
+  function run(command, frame, ...args) {
+    const result = spawnSync(process.execPath, [cli, command, scene, '--at', String(frame), ...args], {
+      encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024,
+    })
+    if (result.error) throw result.error
+    if (result.status !== 0) throw new Error(`${command} at ${frame} failed: ${result.stderr.trim() || result.stdout.trim() || result.status}`)
+    return JSON.parse(result.stdout)
+  }
+  function image(command, frame, file, ...args) {
+    const path = join(out, file)
+    run(command, frame, '-o', path, ...args)
+    const bytes = readFileSync(path)
+    if (bytes.length < 32 || bytes.readUInt32BE() !== 0x89504e47) throw new Error(`Invalid PNG: ${file}`)
+    report.images.push({ file, sha256: hash(path) })
+  }
+  for (const frame of report.frames) {
+    const check = run('check', frame, '--strict')
+    if (check.framesChecked !== 1 || check.errors !== 0 || check.warnings !== 0) throw new Error(`Failed check at ${frame}`)
+    report.checks.push({ frame, ...check })
+    image('still', frame, `frame-${frame}.png`)
+  }
+  for (const { start, count } of report.strips) {
+    image('strip', start, `strip-${start}-${count}.png`, '--count', String(count))
+  }
+}
+
+function main() {
+  const string = { type: 'string' }
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: { out: string, cli: string, note: string } })
+  const [file, command, input] = positionals
+  const allowed = new Map([['next', []], ['review', ['out', 'cli']], ['accept', ['note']]])
+  if (!allowed.has(command) || positionals.length !== (command === 'next' ? 2 : 3) ||
+      Object.keys(values).some(key => !allowed.get(command).includes(key))) throw new Error(usage)
+
+  const board = read(file)
+  validate(board)
+  const progress = resolve(file) + '.progress.json'
+  const boardHash = hash(file)
+  const state = existsSync(progress) ? read(progress) : { boardHash, accepted: [] }
+  if (state.boardHash !== boardHash) throw new Error('Storyboard changed. Archive the progress file and review the revised board from the start.')
+  if (!Array.isArray(state.accepted) || state.accepted.some((entry, i) =>
+    entry?.id !== board.sections[i]?.id || !text(entry?.note) || !text(entry.report) || hash(entry.report) !== entry.digest)) {
+    throw new Error('Invalid progress or changed review evidence')
+  }
+  function update() {
+    const temp = progress + '.' + randomUUID()
+    save(temp, state)
+    renameSync(temp, progress)
+  }
+  function next() {
+    const accepted = state.accepted.length
+    const section = board.sections[accepted]
+    return { stage: section ? 'section' : 'final-review', accepted, total: board.sections.length, section }
+  }
+  if (command === 'next') return next()
+  const { section, accepted } = next()
+  if (!section) throw new Error('All sections accepted. Review the complete film now.')
+
+  if (command === 'accept') {
+    if (!text(values.note)) throw new Error('Supply --note with what you checked')
+    const report = resolve(input)
+    if (state.pending?.report !== report || state.pending.digest !== hash(report)) throw new Error('Expected the latest successful report for the active section')
+    const data = read(report)
+    if (data.error || data.section.id !== section.id || data.boardHash !== boardHash || data.sceneHash !== hash(data.scene)) {
+      throw new Error('Scene or section changed. Review it again.')
+    }
+    for (const image of data.images) {
+      if (hash(join(dirname(report), image.file)) !== image.sha256) throw new Error(`Changed evidence: ${image.file}`)
+    }
+    state.accepted.push({ id: section.id, ...state.pending, note: values.note.trim() })
+    delete state.pending
+    update()
+    return next()
+  }
+
+  if (!text(values.out) || extname(input) !== '.json') throw new Error(usage)
+  const cli = (values.cli ? [resolve(values.cli)] : [
+    resolve(import.meta.dirname, '../../../dist/src/cli.js'), resolve('node_modules/@zgr2575/vanta/dist/src/cli.js'),
+  ]).find(existsSync)
+  if (!cli) throw new Error('Build Vanta or specify --cli dist/src/cli.js')
+  const scene = resolve(input)
+  const project = read(scene)
+  for (const key of ['width', 'height', 'fps', 'duration']) {
+    if (project[key] !== board[key]) throw new Error(`Scene ${key} must match the storyboard`)
+  }
+  const out = resolve(values.out)
+  mkdirSync(dirname(out), { recursive: true })
+  mkdirSync(out)
+  const report = join(out, 'report.json')
+  const data = { boardHash, section, scene, sceneHash: hash(scene), ...samples(section, board.sections[accepted - 1]), checks: [], images: [] }
+  delete state.pending
+  try {
+    draw(cli, scene, out, data)
+    if (hash(scene) !== data.sceneHash) throw new Error('Scene changed during review')
+  } catch (error) {
+    data.error = error.message
+    save(report, data)
+    update()
+    throw new Error(`${error.message} See ${report}`)
+  }
+  save(report, data)
+  state.pending = { report, digest: hash(report) }
+  update()
+  return { stage: 'inspect', report, section, images: data.images.map(image => image.file) }
+}
+
+try {
+  console.log(JSON.stringify(main()))
+} catch (error) {
+  console.error(JSON.stringify({ error: error.message }))
+  process.exitCode = 1
+}

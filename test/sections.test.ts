@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import test, { type TestContext } from 'node:test'
+
+const script = resolve('skills/vanta/scripts/sections.mjs')
+const format = { width: 64, height: 48, fps: 24, duration: 24 }
+const intro = { id: 'intro', start: 0, end: 10, focus: 'Box', action: 'Rise', result: 'At top', transition: 'Cut' }
+const outro = { ...intro, id: 'outro', start: 10, end: 24 }
+const scene = { ...format, layers: [{ id: 'box', type: 'rect', fill: 'red', duration: 10 }] }
+
+async function setup(t: TestContext) {
+  const dir = await mkdtemp(join(tmpdir(), 'section review-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const board = join(dir, 'board.json')
+  const source = join(dir, 'film.json')
+  const plan = (sections: object[]) => writeFile(board, JSON.stringify({ ...format, sections }))
+  await plan([intro, outro])
+  await writeFile(source, JSON.stringify(scene))
+  function run(...args: string[]) {
+    return spawnSync(process.execPath, [script, board, ...args], { encoding: 'utf8', windowsHide: true })
+  }
+  function success(...args: string[]) {
+    const result = run(...args)
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  return { dir, source, plan, run, success }
+}
+
+test('require a complete storyboard before any work', async t => {
+  const { dir, plan, run, success } = await setup(t)
+  assert.deepEqual(success('next').section, intro)
+  for (const sections of [[], [intro], [intro, { ...outro, start: 9 }], [intro, { ...outro, start: 11 }],
+    [intro, { ...outro, id: intro.id }], [{ ...intro, action: ' ' }, outro], [{ ...intro, end: 0 }, outro]]) {
+    await plan(sections)
+    assert.equal(run('next').status, 1)
+  }
+  assert.equal((await readdir(dir)).length, 2)
+})
+
+test('representative frames use project time and stay inside the section', async t => {
+  const { plan, run, success } = await setup(t)
+  for (const representativeFrame of [9, 24, 12.5, null, '17']) {
+    await plan([intro, { ...outro, representativeFrame }])
+    assert.match(run('next').stderr, /representativeFrame/)
+  }
+  await plan([{ ...intro, representativeFrame: 0 }, { ...outro, representativeFrame: 23 }])
+  assert.equal(success('next').section.representativeFrame, 0)
+})
+
+test('review one section, require evidence and a note, then include its join in the next pass', async t => {
+  const { dir, source, plan, success, run } = await setup(t)
+  const ending = { ...outro, representativeFrame: 13 }
+  await plan([{ ...intro, representativeFrame: 5 }, ending])
+  const out = join(dir, 'first')
+  const first = success('review', source, '--out', out, '--cli', resolve('dist/src/cli.js'))
+  const data = JSON.parse(await readFile(first.report, 'utf8'))
+  assert.deepEqual(data.frames, [0, 5, 9])
+  assert.ok(data.strips.every((s: { start: number, count: number }) => s.start + s.count <= intro.end))
+  assert.equal(success('next').accepted, 0)
+  assert.equal(run('review', source, '--out', out).status, 1)
+  assert.equal(run('accept', first.report, '--note', ' ').status, 1)
+  const evidence = join(out, first.images[0])
+  const original = await readFile(evidence)
+  await rm(evidence)
+  assert.equal(run('accept', first.report, '--note', 'Missing frame').status, 1)
+  await writeFile(evidence, original)
+  await writeFile(source, JSON.stringify({ ...scene, background: 'black' }))
+  assert.match(run('accept', first.report, '--note', 'Stale shot').stderr, /changed/)
+  await writeFile(source, JSON.stringify(scene))
+  assert.deepEqual(success('accept', first.report, '--note', 'Box reaches top on frame 9').section, ending)
+  assert.equal(run('accept', first.report, '--note', 'Skip ahead').status, 1)
+
+  await writeFile(source, JSON.stringify({ ...scene, layers: [...scene.layers, { ...scene.layers[0], id: 'other', start: 10 }] }))
+  const second = success('review', source, '--out', join(dir, 'second'))
+  const final = JSON.parse(await readFile(second.report, 'utf8'))
+  assert.deepEqual(final.strips[0], { start: 7, count: 7 })
+  assert.deepEqual(final.frames, [10, 13, 17, 23])
+  assert.deepEqual(final.strips[1], { start: 10, count: 7 })
+  assert.ok(second.images.includes('frame-13.png'))
+  assert.ok(second.images.includes('strip-10-7.png'))
+  assert.equal(success('accept', second.report, '--note', 'Reviewed the join and hold').stage, 'final-review')
+  assert.equal(success('next').accepted, 2)
+})
+
+test('failed checks save diagnostics and cannot advance progress', async t => {
+  const { dir, source, success, run } = await setup(t)
+  await writeFile(source, JSON.stringify({ ...scene, layers: [{ ...scene.layers[0], x: 1000 }] }))
+  const out = join(dir, 'failed')
+  assert.equal(run('review', source, '--out', out).status, 1)
+  const report = join(out, 'report.json')
+  assert.match(JSON.parse(await readFile(report, 'utf8')).error, /offscreen/)
+  assert.equal(run('accept', report, '--note', 'Skip failed checks').status, 1)
+  assert.equal(success('next').accepted, 0)
+})
