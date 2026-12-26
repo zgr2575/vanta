@@ -9,13 +9,20 @@ Windows 11 (build 26200), Core i9-14900K, Node 24.14.0, FFmpeg 8.1.
 
 | Scene | Vanta 0.1.0 | Remotion 4.0.551 | HyperFrames 0.10.73 |
 | --- | ---: | ---: | ---: |
-| Moving title | 339 | 3,467 | 5,534 |
-| Bar chart | 368 | 3,465 | 5,434 |
-| Caption on video | 895 | 4,124 | 6,174 |
+| Moving title | 328 | 3,452 | 5,771 |
+| Bar chart | 314 | 3,492 | 5,981 |
+| Caption on video | 1,045 | 4,392 | 6,498 |
 
 On this machine the title and chart took about a tenth as long in Vanta as
 in Remotion. Adding video narrowed the gap. Longer compositions and jobs
 that reuse an open browser need separate measurements.
+
+The [six-second animation](ident) measures agent turnaround and resource
+use separately. The [36-second showcase](showcase) uses a shared timeline
+for the two exports. To isolate startup, drawing, transport and encoding
+locally, run `node bench/profile.mjs` after the root install. The profile
+holds 422 MiB of uncompressed frames so it can replay the same pixels through
+FFmpeg without redrawing. Those stages overlap during a normal render.
 
 ## Reproduce
 

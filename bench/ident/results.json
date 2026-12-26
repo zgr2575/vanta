@@ -1,0 +1,377 @@
+{
+  "environment": {
+    "os": "win32 10.0.26200",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "node": "v24.14.0",
+    "ffmpeg": "8.1-essentials_build-www.gyan.dev",
+    "vanta": "0.1.0",
+    "remotion": "4.0.551",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti"
+  },
+  "firstVerifiedExport": {
+    "vanta": {
+      "startUnixMs": 1798260672361,
+      "endUnixMs": 1798260692431,
+      "elapsedSeconds": 20.07
+    },
+    "remotion": {
+      "startUnixMs": 1798260677019,
+      "endUnixMs": 1798260715309,
+      "elapsedSeconds": 38.29
+    }
+  },
+  "measurement": {
+    "warmupRound": 0,
+    "timedRounds": [
+      1,
+      2,
+      3
+    ],
+    "cpuSeconds": "Windows Job Object user plus kernel seconds across the process tree",
+    "peakJobMemoryBytes": "Windows Job Object peak committed memory across the process tree",
+    "processCount": "Total processes assigned to the job",
+    "gpu": "Whole-board nvidia-smi utilization.gpu and power.draw.instant. Requested interval 100 ms. Before and after include about 1.2 seconds each."
+  },
+  "medians": {
+    "vanta": {
+      "wallSeconds": 0.4390179,
+      "cpuSeconds": 2.078125,
+      "peakJobMemoryBytes": 663564288,
+      "processCount": 4,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.4166667,
+          "peakUtilizationPercent": 3,
+          "meanPowerWatts": 33.5641667,
+          "peakPowerWatts": 34.88
+        },
+        "during": {
+          "sampleCount": 5,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 33.18,
+          "peakPowerWatts": 33.18
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.8333333,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.6183333,
+          "peakPowerWatts": 34.62
+        }
+      }
+    },
+    "remotion": {
+      "wallSeconds": 3.9574764,
+      "cpuSeconds": 9.6875,
+      "peakJobMemoryBytes": 1688272896,
+      "processCount": 31,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.75,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.2525,
+          "peakPowerWatts": 33.65
+        },
+        "during": {
+          "sampleCount": 40,
+          "meanUtilizationPercent": 0.2857143,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.2015385,
+          "peakPowerWatts": 33.79
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.2727273,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 33.3954545,
+          "peakPowerWatts": 33.65
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "engine": "vanta",
+      "round": 0,
+      "startedAt": "2026-12-25T23:52:46.3041023-05:00",
+      "exitCode": 0,
+      "wallSeconds": 0.4803865,
+      "cpuSeconds": 2.171875,
+      "userSeconds": 1.25,
+      "kernelSeconds": 0.921875,
+      "peakJobMemoryBytes": 663236608,
+      "processCount": 4,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 33.4983333,
+          "peakPowerWatts": 33.69
+        },
+        "during": {
+          "sampleCount": 5,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 33.45,
+          "peakPowerWatts": 33.79
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 33.0566667,
+          "peakPowerWatts": 33.79
+        }
+      }
+    },
+    {
+      "engine": "remotion",
+      "round": 0,
+      "startedAt": "2026-12-25T23:52:49.3674566-05:00",
+      "exitCode": 0,
+      "wallSeconds": 4.0864395,
+      "cpuSeconds": 8.453125,
+      "userSeconds": 5.640625,
+      "kernelSeconds": 2.8125,
+      "peakJobMemoryBytes": 1691398144,
+      "processCount": 31,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 32.9283333,
+          "peakPowerWatts": 32.98
+        },
+        "during": {
+          "sampleCount": 41,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 32.8597561,
+          "peakPowerWatts": 32.9
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 32.8125,
+          "peakPowerWatts": 32.96
+        }
+      }
+    },
+    {
+      "engine": "remotion",
+      "round": 1,
+      "startedAt": "2026-12-25T23:52:55.9076630-05:00",
+      "exitCode": 0,
+      "wallSeconds": 4.1462852,
+      "cpuSeconds": 9.703125,
+      "userSeconds": 6.078125,
+      "kernelSeconds": 3.625,
+      "peakJobMemoryBytes": 1688887296,
+      "processCount": 31,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 32.8325,
+          "peakPowerWatts": 32.86
+        },
+        "during": {
+          "sampleCount": 42,
+          "meanUtilizationPercent": 0.2857143,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 33.2897619,
+          "peakPowerWatts": 33.9
+        },
+        "after": {
+          "sampleCount": 11,
+          "meanUtilizationPercent": 0.2727273,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 33.3954545,
+          "peakPowerWatts": 33.61
+        }
+      }
+    },
+    {
+      "engine": "vanta",
+      "round": 1,
+      "startedAt": "2026-12-25T23:53:02.5076796-05:00",
+      "exitCode": 0,
+      "wallSeconds": 0.4858763,
+      "cpuSeconds": 2.078125,
+      "userSeconds": 1.015625,
+      "kernelSeconds": 1.0625,
+      "peakJobMemoryBytes": 663564288,
+      "processCount": 4,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 2.9166667,
+          "peakUtilizationPercent": 6,
+          "meanPowerWatts": 35.0608333,
+          "peakPowerWatts": 36.53
+        },
+        "during": {
+          "sampleCount": 5,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 33.18,
+          "peakPowerWatts": 33.18
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.4166667,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 33.3766667,
+          "peakPowerWatts": 34.06
+        }
+      }
+    },
+    {
+      "engine": "vanta",
+      "round": 2,
+      "startedAt": "2026-12-25T23:53:05.4373696-05:00",
+      "exitCode": 0,
+      "wallSeconds": 0.4247143,
+      "cpuSeconds": 1.859375,
+      "userSeconds": 1.109375,
+      "kernelSeconds": 0.75,
+      "peakJobMemoryBytes": 656056320,
+      "processCount": 4,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.4166667,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 33.5641667,
+          "peakPowerWatts": 34.62
+        },
+        "during": {
+          "sampleCount": 4,
+          "meanUtilizationPercent": 0,
+          "peakUtilizationPercent": 0,
+          "meanPowerWatts": 32.88,
+          "peakPowerWatts": 32.88
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.8333333,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.6183333,
+          "peakPowerWatts": 34.78
+        }
+      }
+    },
+    {
+      "engine": "remotion",
+      "round": 2,
+      "startedAt": "2026-12-25T23:53:08.3022601-05:00",
+      "exitCode": 0,
+      "wallSeconds": 3.9574764,
+      "cpuSeconds": 9.6875,
+      "userSeconds": 6.625,
+      "kernelSeconds": 3.0625,
+      "peakJobMemoryBytes": 1681600512,
+      "processCount": 30,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.8333333,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.48,
+          "peakPowerWatts": 34.38
+        },
+        "during": {
+          "sampleCount": 40,
+          "meanUtilizationPercent": 0.5,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.0835,
+          "peakPowerWatts": 33.57
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.0833333,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 32.9233333,
+          "peakPowerWatts": 33.65
+        }
+      }
+    },
+    {
+      "engine": "remotion",
+      "round": 3,
+      "startedAt": "2026-12-25T23:53:14.7021913-05:00",
+      "exitCode": 0,
+      "wallSeconds": 3.9050467,
+      "cpuSeconds": 9.5,
+      "userSeconds": 6.28125,
+      "kernelSeconds": 3.21875,
+      "peakJobMemoryBytes": 1688272896,
+      "processCount": 31,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.75,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.2525,
+          "peakPowerWatts": 33.65
+        },
+        "during": {
+          "sampleCount": 39,
+          "meanUtilizationPercent": 0.1538462,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 33.2015385,
+          "peakPowerWatts": 33.79
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 1,
+          "peakUtilizationPercent": 3,
+          "meanPowerWatts": 34.16,
+          "peakPowerWatts": 34.88
+        }
+      }
+    },
+    {
+      "engine": "vanta",
+      "round": 3,
+      "startedAt": "2026-12-25T23:53:21.0629628-05:00",
+      "exitCode": 0,
+      "wallSeconds": 0.4390179,
+      "cpuSeconds": 2.09375,
+      "userSeconds": 1.125,
+      "kernelSeconds": 0.96875,
+      "peakJobMemoryBytes": 664829952,
+      "processCount": 4,
+      "gpu": {
+        "before": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 0.3333333,
+          "peakUtilizationPercent": 3,
+          "meanPowerWatts": 33.5583333,
+          "peakPowerWatts": 34.88
+        },
+        "during": {
+          "sampleCount": 5,
+          "meanUtilizationPercent": 0.8,
+          "peakUtilizationPercent": 1,
+          "meanPowerWatts": 33.642,
+          "peakPowerWatts": 33.72
+        },
+        "after": {
+          "sampleCount": 12,
+          "meanUtilizationPercent": 1.3333333,
+          "peakUtilizationPercent": 2,
+          "meanPowerWatts": 34.12,
+          "peakPowerWatts": 34.62
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "vanta": {
+    "wallSeconds": 7.330046899999999,
+    "cpuSeconds": 29.90625,
+    "peakJobMemoryBytes": 1611472896,
+    "processCount": 10,
+    "args": [
+      "../dist/src/cli.js",
+      "render",
+      "out/showcase/scene.json",
+      "-o",
+      "out/showcase/vanta.mp4",
+      "--preset",
+      "veryfast",
+      "--crf",
+      "18",
+      "--mute"
+    ],
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "before": {
+        "sampleCount": 12,
+        "meanUtilizationPercent": 0.8333333333333334,
+        "peakUtilizationPercent": 2,
+        "meanPowerWatts": 30.20416666666667,
+        "peakPowerWatts": 30.31
+      },
+      "during": {
+        "sampleCount": 73,
+        "meanUtilizationPercent": 0.547945205479452,
+        "peakUtilizationPercent": 2,
+        "meanPowerWatts": 30.255753424657534,
+        "peakPowerWatts": 30.59
+      },
+      "after": {
+        "sampleCount": 12,
+        "meanUtilizationPercent": 0.25,
+        "peakUtilizationPercent": 1,
+        "meanPowerWatts": 29.899166666666673,
+        "peakPowerWatts": 30.18
+      }
+    }
+  },
+  "remotion": {
+    "wallSeconds": 22.464798899999998,
+    "cpuSeconds": 112.6875,
+    "peakJobMemoryBytes": 3717844992,
+    "processCount": 36,
+    "args": [
+      "node_modules/@remotion/cli/remotion-cli.js",
+      "render",
+      "showcase/remotion.jsx",
+      "Showcase",
+      "out/showcase/remotion.mp4",
+      "--public-dir=out/showcase/public",
+      "--crf=18",
+      "--x264-preset=veryfast",
+      "--muted",
+      "--log=error"
+    ],
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "before": {
+        "sampleCount": 12,
+        "meanUtilizationPercent": 0,
+        "peakUtilizationPercent": 0,
+        "meanPowerWatts": 29.822500000000005,
+        "peakPowerWatts": 29.93
+      },
+      "during": {
+        "sampleCount": 224,
+        "meanUtilizationPercent": 0.6205357142857143,
+        "peakUtilizationPercent": 3,
+        "meanPowerWatts": 29.902589285714335,
+        "peakPowerWatts": 32.64
+      },
+      "after": {
+        "sampleCount": 12,
+        "meanUtilizationPercent": 1.75,
+        "peakUtilizationPercent": 3,
+        "meanPowerWatts": 30.03083333333333,
+        "peakPowerWatts": 31.61
+      }
+    }
+  }
+}
