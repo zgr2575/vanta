@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { findCli, loadJson, reviewApi, writeOutput } from './review.mjs'
 
 const usage = 'node sections.mjs board.json next | review scene.json --out dir [--cli file] | accept report.json --note "what you checked"'
 const read = file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
@@ -25,6 +26,10 @@ function validate(board) {
     }
     if (ids.has(section.id.trim())) throw new Error(`Duplicate section id "${section.id}"`)
     ids.add(section.id.trim())
+    const crops = section.intendedCrops
+    if (crops !== undefined && (!Array.isArray(crops) || !crops.every(text) || new Set(crops).size !== crops.length)) {
+      throw new Error(`${section.id}: intendedCrops must be a list of unique layer ids`)
+    }
     if (section.start !== start || !positive(section.end) || section.end <= start || section.end > board.duration) {
       throw new Error(`${section.id} must start at ${start} and end by ${board.duration} with at least one frame`)
     }
@@ -52,7 +57,9 @@ function samples({ start, end, representativeFrame }, previous) {
   return { frames, strips }
 }
 
-function draw(cli, scene, out, report) {
+async function draw(cli, api, scene, out, report) {
+  const project = api && await loadJson(api, scene)
+  const base = dirname(scene)
   function run(command, frame, ...args) {
     const result = spawnSync(process.execPath, [cli, command, scene, '--at', String(frame), ...args], {
       encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024,
@@ -61,25 +68,35 @@ function draw(cli, scene, out, report) {
     if (result.status !== 0) throw new Error(`${command} at ${frame} failed: ${result.stderr.trim() || result.stdout.trim() || result.status}`)
     return JSON.parse(result.stdout)
   }
-  function image(command, frame, file, ...args) {
+  async function image(frame, file, count) {
     const path = join(out, file)
-    run(command, frame, '-o', path, ...args)
+    if (api) {
+      const png = count === undefined ? await api.still(project, base, frame) : await api.sheet(project, base, count, frame)
+      writeOutput(api, project, scene, path, png)
+    } else if (count === undefined) run('still', frame, '-o', path)
+    else run('strip', frame, '-o', path, '--count', String(count))
     const bytes = readFileSync(path)
     if (bytes.length < 32 || bytes.readUInt32BE() !== 0x89504e47) throw new Error(`Invalid PNG: ${file}`)
-    report.images.push({ file, sha256: hash(path) })
+    report.images.push({ file, sha256: createHash('sha256').update(bytes).digest('hex') })
   }
   for (const frame of report.frames) {
-    const check = run('check', frame, '--strict')
-    if (check.framesChecked !== 1 || check.errors !== 0 || check.warnings !== 0) throw new Error(`Failed check at ${frame}`)
+    const crops = report.section.intendedCrops ?? []
+    const check = api ? await api.check(project, scene, frame) : run('check', frame, ...crops.length ? [] : ['--strict'])
+    // Allow only declared camera crops. A label that does not fit its own box still fails.
+    const intended = check.issues.filter(issue => issue.severity === 'warning' && crops.includes(issue.id) &&
+      (issue.code === 'offscreen' || (issue.code === 'text-overflow' && issue.message === 'Text extends past the frame or a clipping group')))
+    if (check.framesChecked !== 1 || check.errors !== 0 || check.warnings !== intended.length) {
+      throw new Error(`Failed check at ${frame}: ${JSON.stringify(check)}`)
+    }
     report.checks.push({ frame, ...check })
-    image('still', frame, `frame-${frame}.png`)
+    await image(frame, `frame-${frame}.png`)
   }
   for (const { start, count } of report.strips) {
-    image('strip', start, `strip-${start}-${count}.png`, '--count', String(count))
+    await image(start, `strip-${start}-${count}.png`, count)
   }
 }
 
-function main() {
+async function main() {
   const string = { type: 'string' }
   const { positionals, values } = parseArgs({ allowPositionals: true, options: { out: string, cli: string, note: string } })
   const [file, command, input] = positionals
@@ -129,10 +146,7 @@ function main() {
   }
 
   if (!text(values.out) || extname(input) !== '.json') throw new Error(usage)
-  const cli = (values.cli ? [resolve(values.cli)] : [
-    resolve(import.meta.dirname, '../../../dist/src/cli.js'), resolve('node_modules/@zgr2575/vanta/dist/src/cli.js'),
-  ]).find(existsSync)
-  if (!cli) throw new Error('Build Vanta or specify --cli dist/src/cli.js')
+  const cli = findCli(values.cli)
   const scene = resolve(input)
   const project = read(scene)
   for (const key of ['width', 'height', 'fps', 'duration']) {
@@ -145,7 +159,8 @@ function main() {
   const data = { boardHash, section, scene, sceneHash: hash(scene), ...samples(section, board.sections[accepted - 1]), checks: [], images: [] }
   delete state.pending
   try {
-    draw(cli, scene, out, data)
+    const api = await reviewApi(cli, values.cli)
+    await draw(cli, api, scene, out, data)
     if (hash(scene) !== data.sceneHash) throw new Error('Scene changed during review')
   } catch (error) {
     data.error = error.message
@@ -160,7 +175,7 @@ function main() {
 }
 
 try {
-  console.log(JSON.stringify(main()))
+  console.log(JSON.stringify(await main()))
 } catch (error) {
   console.error(JSON.stringify({ error: error.message }))
   process.exitCode = 1

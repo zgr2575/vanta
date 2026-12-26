@@ -4,6 +4,12 @@ Decide what someone should be able to **point to**, **explain** or **do** after
 one viewing. “Find the delayed train and its new platform” gives you a way to
 judge the edit. “Make the board feel fast” leaves the important decisions open.
 
+Name the viewer and the doubt they bring before choosing shots. A dispatcher
+asks whether the update reaches the platform sign. A passenger asks where to
+walk. The same product needs different evidence for each. Once that is settled,
+use [craft](craft.md) to find a concept that belongs to this project and to
+plan its camera, look, joins and payoff.
+
 Treat the suggestions here as editing heuristics. Familiarity, language,
 viewing distance and playback controls all change the difficulty of a shot.
 An animation curve tells you how a layer moves. It cannot tell you where a
@@ -97,6 +103,10 @@ set that still explains the event.
   the player. An exported movie cannot respond to a device preference by itself.
 
 ## Check what the audience can conclude
+
+Match the proof to the claim. Show speed with an honest start and stop, ease
+with the complete set of steps, and reliability with a case that goes wrong
+and recovers. A confident headline proves none of them.
 
 Open with a real uncertainty and resolve it on screen. Keep time skips visible,
 identify simulations and show exceptions that change what someone should do.

@@ -11,11 +11,13 @@ node skills/vanta/scripts/review.mjs shot.tsx --out out/pass-2 --beats 0,30,75
 node skills/vanta/scripts/review.mjs shot.tsx --out out/final --movie out/shot.mp4 --loop
 ```
 
-For an installed skill, substitute its actual script path. Use
-`--cli path/to/dist/src/cli.js` to select a build. By default the helper
-looks in the skill's Vanta checkout or package, then under the current
-project's `node_modules/@zgr2575/vanta`. FFmpeg is needed for video layers
-and movie analysis. The helper never exports a movie.
+For an installed skill, substitute its actual script path. The helper looks
+in the skill's Vanta checkout or package, then under the current project's
+`node_modules/@zgr2575/vanta`. When the compiled API is available it checks
+JSON and samples the frozen scene in one process. Code scenes still run in
+separate CLI processes for check and compile. Pass `--cli path/to/dist/src/cli.js`
+to run every command through that CLI, including wrappers. FFmpeg is needed
+for video layers and movie analysis. The helper never exports a movie.
 
 ## Read the evidence
 

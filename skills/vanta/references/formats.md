@@ -1,10 +1,12 @@
-# Four worked beat maps
+# Five worked beat maps
 
 Each example uses 30 fps and **inclusive** frame ranges. For a top-level layer
 covering frames 60–89, set `start` to 60 and `duration` to 30. Its first
 keyframe is local frame 0. When changing frame rate, convert the boundaries
 in seconds, round each boundary once and subtract adjacent starts for durations.
-Adjust these timings after watching the cut at delivery size.
+Adjust these timings after watching the cut at delivery size. Borrow how each
+map reasons. Reusing its objects or shot order gives a new subject someone
+else's film.
 
 ## Connected product demo · 18 seconds · 1280 × 720
 
@@ -96,3 +98,29 @@ Check frames 178, 179, 0 and 1 in playback order. The divider should travel
 right by about 14 px per frame through the seam. Frame 180 would repeat frame
 0, so stop at 179. Run `vanta motion loop.mp4 --loop` and watch several cycles.
 For a static alternative, use the evenly split view from frame 0.
+
+## One continuous product story · 20 seconds · 1280 × 720
+
+An invented clinic scheduler, made for a receptionist who doubts that filling
+a cancellation is safe. **The hole in the day travels until someone fills it.**
+The calendar, waiting list and patient's phone share one 1280 × 720 stage.
+The thread is the 10:40 slot. Coral marks the opening and nothing else.
+
+| Section, frames | Picture and camera | What it hands on |
+| --- | --- | --- |
+| Gap, 0–89 | Close on a full morning with 10:40 empty. “3 waiting” is visible at the right edge. Hold still. | An unanswered gap |
+| Match, 90–209 | The cursor leaves for the list and the camera follows. It lands, then the one patient free before noon stands out from two who are not. | A reason to choose Ines |
+| Fill, 210–299 | Ines's row lifts and travels back. The camera follows it to the slot. The coral disappears as her name lands. The list drops to 2. | A filled slot |
+| Confirm, 300–419 | A message leaves the slot for her phone. Travel with it, land, then read “Today at 10:40”. Her reply appears. | Agreement on both sides |
+| Whole, 420–599 | Pull back to the full stage. Calendar, list and phone agree. Rest for the last four seconds. | The opening gap, closed |
+
+Each camera move opens its section, so it is built and reviewed as that
+section's incoming join. Fill can be brief because the viewer already
+knows both places. The proof is agreement between three records, so
+all three must be readable in the final wide. If they aren't, bring them closer
+together and enlarge them on the stage.
+
+This film has no use for 3D or a transition effect. A maker of the exam chair
+might open on a rendered turn that shows how it folds. A buyer comparing
+clinics would need the filled slots across a real month. Change the audience
+or the claim and the board should change with it.

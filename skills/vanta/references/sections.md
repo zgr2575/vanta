@@ -31,6 +31,12 @@ film. Keep the same format and clock in the scene.
 ```
 
 All shown fields except `representativeFrame` are required.
+If a camera move deliberately leaves part of the scene outside the image,
+you may add `"intendedCrops": ["previous-row"]` to that section in the board.
+Only those named layers can cross the visible frame or clip edge. The checks
+still record their warnings, and unintended overflow inside a text box,
+contrast problems and missing assets still block progress. Inspect all
+declared crops visually, especially through the incoming cut.
 Width and height are integers from 1 to
 16,384 pixels. Use even dimensions for MP4. The frame rate is greater than
 zero and at most 240. Duration is an integer from 1 to 2,147,483,647 frames.
@@ -47,8 +53,11 @@ second section above, frame 57 falls 12 frames after the cut.
 ## Work through the board
 
 The optional helper uses Node 22.18 or newer. Commands below run from the
-repository root. Substitute the installed script path when using a copied
-skill. Pass `--cli path/to/dist/src/cli.js` to `review` if necessary.
+repository root. When copying the skill, keep both helper scripts together
+and substitute the installed script path. By default `review` uses the
+compiled Vanta API when available, loading the scene once for all strict
+checks, frames and strips. Pass `--cli path/to/dist/src/cli.js` to run
+each command through that CLI.
 
 1. Validate the board and read the active section. This command writes nothing.
 

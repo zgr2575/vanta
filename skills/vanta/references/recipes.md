@@ -1,99 +1,175 @@
 # Vanta recipes
 
-Use these after the storyboard is clear. Change the numbers to fit the
-section, font and output. Each script or data file exports a single project.
+## Lead the camera with the cursor
 
-## Make one section searchable
+A dialogue editor wants to check the untreated take. In this fictional
+editor, the pointer leads the push and moves aside after bypass. Watch
+the output catch up to the input for the same consonant. These levels are
+illustrative. An audible comparison would need the actual matched recordings.
 
-This group starts at movie frame 45. Its marker starts six frames later.
-The last keyframe lands on movie frame 75. Frame 105 belongs to the next
-section. To test it, inspect 50, 51, 75, 104 and 105.
-
-```json
-{
-  "width": 1280, "height": 720, "fps": 30, "duration": 120,
-  "background": "#111923",
-  "layers": [
-    {
-      "id": "transfer", "type": "group", "start": 45, "duration": 60,
-      "children": [
-        { "id": "route", "type": "rect", "fill": "#8798ab",
-          "x": 200, "y": 358, "width": 880, "height": 4 },
-        { "id": "parcel", "type": "rect", "start": 6, "fill": "#ff7744",
-          "x": { "keyframes": [[0, 170], [24, 1050]], "ease": "inOut" },
-          "y": 330, "width": 60, "height": 60, "radius": 10 }
-      ]
-    }
-  ]
-}
-```
-
-For fast iteration, edit the same group in place and run
-`vanta inspect shot.json --at 75`. If the marker is misplaced, check the
-parent transform and local clock before compensating with new coordinates.
-
-## Choose motion for the job
-
-Use these expressions as property values in a trusted TypeScript project.
+Save as `shot.ts`. All event times here use the same 30 fps clock.
 
 ```ts
-import { animate, spring, tween } from '@zgr2575/vanta'
+import { defineProject, easings, focusCamera, follow, tweenWith, type Layer } from '@zgr2575/vanta'
 
-const travel = tween(180, 930, 24, 'inOut')
-const arrive = tween(620, 540, 19, 'out', 3)
-const press = animate(21, f => 1 - 0.04 * Math.sin(Math.PI * f / 20) ** 2)
-const reveal = animate(60, f => spring(f / 30, 144, 24))
-const orbit = animate(180, f => 320 + 95 * Math.cos(2 * Math.PI * f / 180))
+const viewport = { width: 1280, height: 720 }
+const fps = 30, duration = 90, press = 36
+const panel = { x: 290, y: 278, width: 700, height: 164 }
+const camera = focusCamera({
+  viewport, regions: { panel },
+  moves: [{ at: 10, frames: 22, to: 'panel', maxZoom: 1.52 }],
+})
+const reach = (a: number, b: number, c: number) => ({ keyframes: [
+  ...tweenWith(a, b, 27, easings.travel, 4).keyframes,
+  ...tweenWith(b, c, 15, easings.travel, 48).keyframes,
+] })
+const touch = follow({ keyframes: [[0, 1], [press, 0.94], [press + 4, 1]], ease: 'step' },
+  { fps, frames: duration, settle: 0.18 })
+const meter = (id: string, y: number, initial: number): Layer[] => [
+  { id, type: 'text', text: id, x: 246, y, fontSize: 20, color: '#d1d6d0' },
+  { id: id + '-bed', type: 'rect', x: 300, y: y + 6, width: 190, height: 12, fill: '#101211' },
+  { id: id + '-peak', type: 'rect', x: 300, y: y + 6, height: 12, fill: '#9adac0',
+    width: tweenWith(initial, 164, 9, easings.enter, press) },
+]
+
+export default defineProject({
+  ...viewport, fps, duration, background: '#151716',
+  layers: [{ id: 'desk', type: 'group', ...camera, children: [
+    { id: 'insert', type: 'group', ...panel, children: [
+      { id: 'surface', type: 'rect', radius: 20, fill: '#282b2a', stroke: '#414744' },
+      { id: 'effect', type: 'text', text: 'De-esser', x: 38, y: 36, fontSize: 40, color: '#faf9f2' },
+      { id: 'wet', type: 'text', text: 'Active', x: 40, y: 94, fontSize: 25,
+        color: '#ffbf62', duration: press },
+      { id: 'dry', type: 'text', text: 'Bypassed', x: 40, y: 94, fontSize: 25,
+        color: '#d1d6d0', start: press },
+      ...meter('In', 32, 164), ...meter('Out', 68, 96),
+      { id: 'legend', type: 'text', text: 'Illustrative peak levels', x: 246, y: 108,
+        fontSize: 19, color: '#c1c9c4' },
+      { id: 'switch', type: 'group', x: 538, y: 50, width: 124, height: 64, scale: touch,
+        children: [
+          { id: 'track', type: 'rect', radius: 32, fill: '#101211' },
+          { id: 'power', type: 'rect', radius: 32, fill: '#ffbf62',
+            opacity: tweenWith(1, 0, 6, easings.travel, press) },
+          { id: 'knob', type: 'ellipse', width: 52, height: 52, y: 6, fill: '#fffdf7',
+            x: tweenWith(66, 6, 10, easings.enter, press),
+            shadow: { color: '#0005', y: 2, blur: 5 } },
+        ] },
+    ] },
+    { id: 'tip', type: 'path', x: reach(570, 915, 970), y: reach(515, 366, 475),
+      width: 22, height: 30, d: 'M0 0 L21 18 L12 18 L17 28 L12 30 L7 20 L0 26 Z',
+      fill: '#101211', stroke: '#fff', lineJoin: 'round', strokeWidth: 2,
+      shadow: { color: '#0006', y: 3, blur: 4 } },
+  ] }],
+})
 ```
 
-- Use travel when the viewer has time to track a change of location.
-  Keep a reference edge visible. A subject that both moves and changes
-  size can look like a different object.
-- Use arrival when the eye already knows the destination. Show the last
-  state long enough to read it. On a dense screen, remove background motion.
-- A press belongs on the actual control. Show the target's response quickly.
-  When that response is delayed, show progress instead of more clicks.
-- For a path reveal, supply an SVG path string as `d`, give it
-  `stroke`, `strokeWidth`, `fill: 'transparent'` and animate `strokeProgress`
-  from 0 to 1. Preserve the scale of any data being traced.
-- A loop needs adjacent samples through the wrap. Avoid repeating the first
-  sample at the end. Compare the last step with the two neighboring steps.
+```sh
+vanta check shot.ts --strict
+vanta strip shot.ts --at 34 --count 9 -o contact.png
+vanta render shot.ts --draft --from 0 --to 75 -o reach.mp4
+```
 
-## Reveal an edit without losing the subject
+Check the approach at 4, camera start at 10, contact at 36, equal peaks
+at 45 and clear result at 64. The draft covers frames 0 through 74.
+Range exports omit `--cache`.
+Use a full-size still to judge type and edges.
 
-Paint the old and new states at identical coordinates. Place the new one
-in a group with `clip: true`. Animate only the group width. Set the child
-width explicitly so the new state keeps its scale under the mask.
-For a hard cut, align a distinctive corner, word or cursor across the join.
-If the viewer has to rediscover the object, simplify the transition.
+- Spread the complete camera transform. Its dimensions set the scale origin.
+  Moves use local frames and may touch without overlapping. Use `to: 'stage'`
+  to return wide. For a continuous scene, keep this group across sections.
+  Start new children and moves at the current boundary or later.
+  Keep the stage at viewport size where possible. Limit each place's
+  `start` and `duration` to its visible span. Avoid popping layers into view.
+- For deliberate edge crossings only, list exact layer ids on the affected
+  board section, e.g. `"intendedCrops": ["departing-title"]`. This allows
+  only offscreen and text extending past the frame warnings for those ids
+  in section review. Inspect both edges throughout the move and record why
+  the crop is safe. Fix any lost information. Global strict checks still
+  report those warnings.
+- Use `easings.travel` between rest poses, `enter` for a quick arrival and
+  `exit` to leave. Reserve `accent` for a small flourish away from data.
+  For a moving selection, try `follow` with destinations
+  `[[0,176],[48,268],[54,360]]` and a settle time of 0.4. It keeps momentum
+  through the second change. A step target gets its first response one
+  frame later. The example changes the label immediately.
+- Keep subtitles outside the camera. For a fixed-size annotation attached
+  to a moving detail, import `animate` and `toScreen`. Use a sibling layer
+  on the same clock with
+  `x: animate(duration, f => toScreen(camera, {x: 890, y: 360}, f).x)`
+  and the corresponding y coordinate. Inspect the closest crop.
 
-## Text and sound
+## Build in depth
 
-Use `width` and `wrap: true` together. `lineHeight` is pixels. If a label
-overflows, try a shorter accurate phrase or more room before shrinking the
-font. Check real descenders and line breaks at full size. For vertical
-formats, put copy in a separate region from the action and leave space
-for the platform's controls.
+Use a native `mesh` for a perspective turn when a physical form explains
+the product. A shipping label becoming a parcel can show a change of state.
+Skip the effect if a flat diagram explains the point better.
 
-Give a video layer a positive `volume` to include its sound. The project
-`audio` list accepts local tracks, e.g. `{src:'voice.wav', start:15, volume:0.8}`.
-Time starts in frames. Only `trim` is in seconds. The mixer adds overlapping
-signals. Listen for clipping, masked words and abrupt endings. Import plain
-SRT or WebVTT text with `captions(source, fps, {id:'sub', x:80, y:530, width:1120})`.
-Use authorized audio. Silence is appropriate for a silent brief.
+```tsx
+<mesh id="parcel" x={230} y={90} width={180} height={180} depth={120}
+  fill="#6ea8fe" rotateX={-20} rotateY={tween(-35, 35, 80)} />
+```
 
-## Reuse verified work
+Import `tween` from `@zgr2575/vanta`. The default is a box. Supply vertices
+and faces together for one convex solid or a two-sided card. Leave room for
+the turned corners outside the design box. Check the whole turn in a strip.
 
-For a changed shot, preserve baseline files and media in a separate folder.
-Run `vanta diff old.json new.json` for the authored change and
-`vanta compare old.json new.json -o worst.png` for visible changes.
-The latter needs matching dimensions, frame count and frame rate.
+For a field technician matching a connector, turn the device until the
+keyway faces the viewer, hold it, then align the wiring drawing to that
+same notch. Use an authorized or original 3D render at the shot's frame rate.
+Match lens, light and background before compositing. This example takes
+two seconds from a longer clip at 30 fps, starting one second into the file.
 
-For a list of names, save a JSON array of
-`{"name":"north","overrides":{"title":{"text":"North"}}}` entries.
-Run `vanta batch film.json names.json -o out/versions --dry-run`. Read the
-affected intervals. Then run with `--cache .vanta` instead of `--dry-run`.
-Inspect long names and review each changed region.
+```json
+{ "id": "socket", "type": "video", "src": "socket-turn.mp4",
+  "width": 1280, "height": 720, "fit": "contain", "trim": 1, "duration": 60 }
+```
 
-Use MP4 for normal delivery. Set `background: 'transparent'` and render a
-WebM or ProRes 4444 MOV when an editor needs alpha. Caching is for MP4.
+Check the source resolution at the tightest crop. Draw crisp labels above
+the clip after the turn. For a UI build, try lifting just the selected plane.
+Give its group a soft shadow and the face a short contact shadow in the same
+direction. Keep its parent unclipped if the shadow must extend beyond it.
+If depth obscures a comparison, flatten the view for the reading hold.
+
+## Carry a detail through the cut
+
+At a cut on frame 90, inspect frames 87 through 93. Match a recognizable
+point in screen coordinates at 89 and 90. If moving, preserve its next
+step instead of repeating the pose. Try a direct cut before adding a wipe.
+
+For a reveal, place the incoming state in a group with `clip: true` and
+`width: tweenWith(1, 700, 18, easings.travel)`. Give the child its full
+700 px width so its contents stay still. Set height to include descenders.
+A path can draw along a real edge with `strokeProgress` from 0 to 1.
+For a loop of N frames, sample angles at `2 * Math.PI * f / N` for
+frames 0 through N minus one. Compare the steps on both sides of the seam.
+
+## Keep type and sound in sync
+
+Use `width` and `wrap: true` together. `lineHeight` is pixels. Recompose for
+vertical crops and leave room for platform controls. Test actual long labels.
+Import SRT or WebVTT with
+`captions(source, fps, {id:'sub', x:80, y:530, width:1120})`.
+
+Use authorized audio. Set positive `volume` on a video to include its sound.
+The project `audio` list accepts tracks like
+`{src:'voice.wav', start:15, volume:0.8}`. Start and duration use frames.
+Trim uses seconds. Listen to overlapping tracks for clipping and masked words.
+
+## Verify a revision
+
+Keep baseline JSON and media together. Run `vanta diff old.json new.json`
+for authored edits and `vanta compare old.json new.json -o worst.png` for
+pixel changes on matching dimensions, fps and duration. Use `--strict` when
+no changes are expected. With read-only MCP, call `compare` on JSON within
+the root using `{"file":"old.json","other":"new.json","at":"36"}`.
+Omit `at` for the whole timeline.
+
+For variants, save `[{"name":"north","overrides":{"title":{"text":"North"}}}]`
+for a project with text id `title`. Run
+`vanta batch film.json names.json -o out/versions --dry-run`. Check affected
+ranges before replacing `--dry-run` with `--cache .vanta`. Review every
+changed span and join, including the longest substitution.
+
+For 2160p delivery on a 16:9 canvas use
+`vanta render film.tsx --height 2160 --quality high -o out/film.mp4`.
+For alpha set `background: 'transparent'` and render WebM or ProRes 4444 MOV.

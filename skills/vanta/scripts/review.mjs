@@ -1,13 +1,14 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, extname, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const usage = 'node review.mjs <shot> --out <dir> [--beats 0,30,75] [--movie out.mp4] [--loop] [--cli path/to/dist/src/cli.js]'
 const maxBeats = 5
 const unique = frames => [...new Set(frames)].sort((a, b) => a - b)
 
-function findCli(path) {
+export function findCli(path) {
   const candidates = path ? [resolve(path)] : [
     resolve(import.meta.dirname, '../../../dist/src/cli.js'),
     resolve('node_modules/@zgr2575/vanta/dist/src/cli.js'),
@@ -15,6 +16,35 @@ function findCli(path) {
   const cli = candidates.find(existsSync)
   if (!cli) throw new Error('Build Vanta or supply --cli path/to/dist/src/cli.js')
   return cli
+}
+
+// A supplied CLI may be a wrapper. Never bypass it by importing a sibling file.
+export async function reviewApi(cli, override) {
+  if (override) return
+  const entry = join(dirname(cli), 'index.js')
+  const review = join(dirname(cli), 'review.js')
+  if (!existsSync(entry) || !existsSync(review)) return
+  const api = await import(pathToFileURL(entry))
+  const { assets } = await import(pathToFileURL(review))
+  if (![assets, api.loadProject, api.check, api.still, api.sheet, api.inspect, api.motion]
+    .every(fn => typeof fn === 'function')) return
+  return { ...api, assets }
+}
+
+export async function loadJson(api, file) {
+  try {
+    return await api.loadProject(file)
+  } catch (error) {
+    const { message, path, line, column } = error
+    throw new Error(JSON.stringify({ error: message, file, path, line, column }))
+  }
+}
+
+// Exclusive creation also protects existing inputs reached via links or aliases.
+export function writeOutput(api, project, source, dest, bytes) {
+  if (!relative(source, dest) || api.assets(project).some(({ item }) =>
+    !relative(resolve(dirname(source), item.src), dest))) throw new Error('Output would overwrite an input')
+  writeFileSync(dest, bytes, { flag: 'wx' })
 }
 
 function analyze({ layers, fps, duration }) {
@@ -44,7 +74,7 @@ function analyze({ layers, fps, duration }) {
   return { beats, reading: reading.sort((a, b) => b.wordsPerSecond - a.wordsPerSecond) }
 }
 
-function main() {
+async function main() {
   const string = { type: 'string' }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -86,16 +116,27 @@ function main() {
   const artifacts = { strips: [], inspections: [] }
   const report = { shot, machine, artifacts, hints: {}, humanReview: [] }
   try {
-    const check = run('check', shot)
+    const api = await reviewApi(cli, values.cli)
+    // Executable scenes stay in separate CLI processes for both check and compile.
+    const input = api && extname(shot) === '.json' ? await loadJson(api, shot) : undefined
+    const check = input ? await api.check(input, shot) : run('check', shot)
     artifacts.check = save('check.json', check)
     machine.check = { errors: check.errors, warnings: check.warnings, framesChecked: check.framesChecked }
     if (check.errors) throw new Error('Resolve the errors in check.json before drawing frames')
 
     // Freeze generated scenes once for all subsequent samples, with rebased media paths.
     const scene = join(out, 'scene.json')
-    run('compile', shot, '-o', scene)
+    if (input) {
+      const copy = structuredClone(input)
+      for (const { item } of api.assets(copy)) {
+        item.src = relative(out, resolve(dirname(shot), item.src)).replaceAll('\\', '/')
+      }
+      writeOutput(api, input, shot, scene, JSON.stringify(copy, null, 2) + '\n')
+    } else {
+      run('compile', shot, '-o', scene)
+    }
     artifacts.scene = 'scene.json'
-    const project = JSON.parse(readFileSync(scene, 'utf8'))
+    const project = api ? await loadJson(api, scene) : JSON.parse(readFileSync(scene, 'utf8'))
     const { duration, fps, width, height } = project
     report.project = { duration, fps, width, height }
     const { beats, reading } = analyze(project)
@@ -109,7 +150,13 @@ function main() {
       'Read each strip in order. Look for jumps, empty frames and interrupted movements at the marked beats.',
       'Read the fastest text aloud at playback speed. Check crops, contrast and occlusion at full size.',
     )
-    run('sheet', scene, '--count', '9', '-o', join(out, 'sheet.png'))
+    async function sheet(file, count, start) {
+      const dest = join(out, file)
+      if (api) writeOutput(api, project, scene, dest, await api.sheet(project, out, count, start))
+      else if (start === undefined) run('sheet', scene, '--count', String(count), '-o', dest)
+      else run('strip', scene, '--at', String(start), '--count', String(count), '-o', dest)
+    }
+    await sheet('sheet.png', 9)
     artifacts.sheet = 'sheet.png'
     const frames = unique([0, ...report.beats, duration - 1])
     const count = Math.min(7, duration)
@@ -117,11 +164,11 @@ function main() {
       const start = Math.max(0, Math.min(beat - 3, duration - count))
       if (artifacts.strips.some(strip => strip.start === start)) continue
       const file = `strip-${start}.png`
-      run('strip', scene, '--at', String(start), '--count', String(count), '-o', join(out, file))
+      await sheet(file, count, start)
       artifacts.strips.push({ start, count, file })
     }
     for (const frame of frames) {
-      const inspection = run('inspect', scene, '--at', String(frame))
+      const inspection = api ? await api.inspect(project, out, frame) : run('inspect', scene, '--at', String(frame))
       const file = save(`inspect-${frame}.json`, inspection)
       artifacts.inspections.push({ frame, file, issues: inspection.issues.length })
       const outside = inspection.layers.filter(b => b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height)
@@ -130,7 +177,8 @@ function main() {
     if (values.loop) report.humanReview.push('Play the seam twice. Does the last-to-first step preserve direction and speed?')
     if (values.movie) {
       report.movie = resolve(values.movie)
-      machine.motion = run('motion', report.movie, ...(values.loop ? ['--loop'] : []))
+      machine.motion = api ? await api.motion(report.movie, values.loop)
+        : run('motion', report.movie, ...(values.loop ? ['--loop'] : []))
       machine.frameCountMatches = machine.motion.frames === duration
       report.humanReview.push('Check the largest changes and longest hold against the intended timing. Listen for sync and audio cuts.')
     }
@@ -143,9 +191,11 @@ function main() {
   }
 }
 
-try {
-  main()
-} catch (error) {
-  console.error(error.message)
-  process.exitCode = 1
+if (import.meta.main ?? process.argv[1] === import.meta.filename) {
+  try {
+    await main()
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
 }

@@ -27,7 +27,7 @@ async function setup(t: TestContext) {
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
   }
-  return { dir, source, plan, run, success }
+  return { dir, board, source, plan, run, success }
 }
 
 test('require a complete storyboard before any work', async t => {
@@ -95,4 +95,35 @@ test('failed checks save diagnostics and cannot advance progress', async t => {
   assert.match(JSON.parse(await readFile(report, 'utf8')).error, /offscreen/)
   assert.equal(run('accept', report, '--note', 'Skip failed checks').status, 1)
   assert.equal(success('next').accepted, 0)
+})
+
+test('declared camera crops stay in evidence and cannot hide undersized text boxes', async t => {
+  const { dir, plan, source, run, success } = await setup(t)
+  await plan([{ ...intro, intendedCrops: ['box'] }, outro])
+  await writeFile(source, JSON.stringify({ ...scene, layers: [{ ...scene.layers[0], x: -120 }] }))
+  const evidence = success('review', source, '--out', join(dir, 'camera'))
+  const report = JSON.parse(await readFile(evidence.report, 'utf8'))
+  assert.equal(report.checks[0].issues[0].code, 'offscreen')
+  await writeFile(source, JSON.stringify({ ...scene, layers: [{ id: 'box', type: 'text', width: 3, text: 'Too long' }] }))
+  assert.equal(run('review', source, '--out', join(dir, 'overflow')).status, 1)
+})
+
+test('one process captures strict evidence and a failed CLI override invalidates the pending pass', async t => {
+  const { dir, board, source, run } = await setup(t)
+  const result = spawnSync(process.execPath, [
+    '--permission', '--allow-addons', '--allow-fs-read=*', '--allow-fs-write=' + dir,
+    script, board, 'review', source, '--out', join(dir, 'direct'),
+  ], { encoding: 'utf8', windowsHide: true })
+  assert.equal(result.status, 0, result.stderr)
+  const { report } = JSON.parse(result.stdout)
+  const data = JSON.parse(await readFile(report, 'utf8'))
+  assert.deepEqual(data.checks, [0, 5, 9].map(frame => ({ frame, framesChecked: 1, errors: 0, warnings: 0, issues: [] })))
+  assert.equal(data.images.length, data.frames.length + data.strips.length)
+
+  const cli = join(dir, 'wrapper.mjs')
+  await writeFile(cli, "console.error('wrapper ' + process.argv.slice(2).join(' ')); process.exitCode = 1")
+  const failed = run('review', source, '--out', join(dir, 'override'), '--cli', cli)
+  assert.equal(failed.status, 1)
+  assert.match(failed.stderr, /wrapper check .*--at 0 --strict/)
+  assert.equal(run('accept', report, '--note', 'Stale pass').status, 1)
 })
